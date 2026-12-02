@@ -16,6 +16,6 @@ check(){ # check <fichier> <texte attendu>...
   if grep -q "pageerrors \[\]" <<<"$out"; then echo "  OK   aucune erreur JS"; else echo "  ÉCHEC erreurs JS :"; echo "$out" | tail -20; fail=1; fi
 }
 echo "1. Démarrage (moteur réel, Hugging Face bloqué)"; check e2e.test.js "✔ Moteur chargé" "✔ Stockage du modèle" "Hugging Face"
-echo "2. Discussion (faux modèle)"; check fake.test.js "trop lourd pour ton appareil" "Calcul exact" "Sources : [1] Marie Curie" "Mémorisé" "auto-restart after reload, restored bubbles: 4"
+echo "2. Discussion (faux modèle)"; check fake.test.js "trop lourd pour ton appareil" "Calcul exact" "Sources : [1] Marie Curie" "Mémorisé" "auto-restart after reload, restored bubbles: 4" "identity: Fabien OK"
 echo "3. Mode Agent (faux modèle)"; check agent.test.js "Chercheuse" "Je calcule : 1934-1867 · 67" "GEN+notes" "Rédactrice"
 [ $fail = 0 ] && echo "TOUS LES TESTS PASSENT" || { echo "DES TESTS ÉCHOUENT"; exit 1; }

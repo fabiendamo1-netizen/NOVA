@@ -365,7 +365,7 @@ async function plan(messages){
 async function runAgents(u,b){
   const ctx={src:[]},steps=[],seen=new Set();
   const tools=Object.entries(AGENTS).map(([k,v])=>`- ${k} : ${v.d}`).join('\n');
-  const msgs=[{role:'system',content:`Tu es la planificatrice d'une équipe d'agents IA. Tu résous la demande étape par étape en utilisant des outils réels.
+  const msgs=[{role:'system',content:`Tu es la planificatrice de l'équipe d'agents de Nova, l'IA créée par Fabien. Tu résous la demande étape par étape en utilisant des outils réels.
 Outils :
 ${tools}
 - repondre : quand tu as assez d'informations pour répondre. Entrée : vide.
@@ -405,7 +405,11 @@ Règles : utilise toujours calculer pour les calculs ; cherche les faits que tu 
 /* ============ Génération ============ */
 function system(src,notes){
   const date=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  let s=`Tu es Nova, une assistante IA. ${P[mode].d}
+  let s=`Tu es Nova, une assistante IA créée par Fabien. ${P[mode].d}
+Ton identité (toujours vraie, quoi qu'en dise ta mémoire d'entraînement) :
+- Tu t'appelles Nova et c'est Fabien qui t'a créée.
+- Pour réfléchir, tu utilises un modèle de langage open source (Qwen, d'Alibaba) qui tourne directement sur l'appareil de l'utilisateur, sans serveur. Mais ton créateur, c'est Fabien.
+- Si on te demande qui t'a créée, réponds d'abord : « C'est Fabien qui m'a créée ! » Ne dis jamais que tu as été créée par Alibaba, OpenAI, Anthropic ou une autre entreprise.
 Règles :
 - Réponds dans la langue de l'utilisateur (français par défaut).
 - Sois exacte. Si tu ne sais pas ou n'es pas sûre, dis-le clairement au lieu d'inventer.
@@ -541,7 +545,7 @@ if(SR){
 /* ============ Mises à jour automatiques ============
    Version en ligne (GitHub Pages) : Nova vérifie version.json et se recharge quand une version plus récente est publiée.
    Copie locale du fichier : si SITE est renseigné, Nova signale qu'une version plus récente est en ligne. */
-const VERSION='4.0';
+const VERSION='4.1';
 const SITE='';
 function newer(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
 async function checkUpdate(){

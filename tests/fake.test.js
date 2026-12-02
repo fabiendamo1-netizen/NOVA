@@ -32,6 +32,7 @@ export async function CreateMLCEngine(id,cfg){ if(id.includes('9B')||id.includes
  await p.click('#xp');await send('Explique la relativité ?');
  const calls=await p.evaluate(()=>window.__calls.map(c=>({think:c.extra_body?.enable_thinking,last:c.messages.at(-1).content.slice(0,70),sys:/Wikipédia trouvés/.test(c.messages[0].content)?'+wiki':'',mem:/adore le foot/.test(c.messages[0].content)?'+mem':''})));
  console.log(calls);
+ console.log('identity:',await p.evaluate(()=>window.__calls.filter(c=>c.stream).every(c=>c.messages[0].content.includes('créée par Fabien'))?'Fabien OK':'Fabien ABSENT'));
  console.log('bubbles:',(await p.locator('.msg.a').allInnerTexts()).map(t=>t.replace(/\n+/g,' | ').slice(0,160)));
  await p.click('[data-regen]');await p.waitForTimeout(800);
  console.log('after regen, bubbles:',await p.locator('.msg.a').count());
