@@ -1,0 +1,43 @@
+// Test du cerveau : apprentissage automatique, souvenirs, page Cerveau (faux modèle)
+const {chromium}=require('playwright');const path=require('path'),url=require('url');
+const FAKE=`
+export const prebuiltAppConfig={model_list:['0.8B','2B','4B','9B'].flatMap(k=>['q4f16_1','q4f32_1'].map(q=>({model_id:'Qwen3.5-'+k+'-'+q+'-MLC'})))};
+window.__calls=[];
+export async function CreateMLCEngine(id,cfg){cfg.initProgressCallback({progress:1,text:'ok'});
+ return {unload:async()=>{},interruptGenerate(){},chat:{completions:{create:async(req)=>{window.__calls.push(req);
+  const sys=req.messages[0].content,last=req.messages.at(-1).content;
+  let txt='Super, merci de me le dire !';
+  if(last.includes('Réponds juste'))txt='OK';
+  else if(sys.includes('faits DURABLES'))txt=last.includes('14 ans')?'{"faits":["Fabien a 14 ans","Fabien joue au basket","Fabien a 14 ans"]}':'{"faits":[]}';
+  else if(sys.includes('Résume la discussion'))txt='Fabien et Nova ont parlé de basket et de son équipe.';
+  if(!req.stream)return {choices:[{message:{content:txt}}]};
+  return (async function*(){yield {choices:[{delta:{content:txt}}]}})();}}}};}`;
+(async()=>{
+ const b=await chromium.launch({args:['--enable-unsafe-webgpu','--use-webgpu-adapter=swiftshader','--enable-features=Vulkan','--use-angle=swiftshader']});
+ const p=await b.newPage({viewport:{width:420,height:900}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.route(/jsdelivr/,r=>r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:FAKE}));
+ await p.route(/huggingface\.co/,r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'}));
+ await p.route(/wikipedia\.org/,r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"query":{"search":[]}}'}));
+ await p.goto(url.pathToFileURL(path.join(__dirname,'..','index.html')).href);await p.waitForSelector('#load');await p.click('#load');await p.waitForSelector('.sugg',{timeout:20000});
+ const lastSys=()=>p.evaluate(()=>window.__calls.filter(c=>c.stream).at(-1).messages[0].content);
+ const send=async t=>{const n=await p.locator('.msg.a').count();await p.fill('#q',t);await p.keyboard.press('Enter');await p.waitForFunction(n=>document.querySelectorAll('.msg.a').length>n&&!document.querySelector('.orb').classList.contains('busy'),n,{timeout:20000});await p.waitForTimeout(400)};
+ await send("Salut ! J'ai 14 ans et je joue au basket dans l'équipe de mon collège.");
+ console.log('auto pill:',(await p.locator('.msg.a').last().innerText()).match(/Retenu tout seul : [^\n]*/)?.[0]);
+ console.log('mem:',await p.evaluate(()=>localStorage.getItem('nova-mem')));
+ await send("Quelle heure est-il ?");
+ console.log('no learn on question:',await p.evaluate(()=>window.__calls.filter(c=>c.messages[0].content.includes('faits DURABLES')).length));
+ console.log('uses memory:',(await lastSys()).includes('Fabien a 14 ans'));
+ await p.click('#reset');
+ await p.waitForFunction(()=>(JSON.parse(localStorage.getItem('nova-episodes')||'[]')).length===1,null,{timeout:20000});
+ console.log('episode:',await p.evaluate(()=>JSON.parse(localStorage.getItem('nova-episodes'))[0].summary));
+ await send("Tu te souviens de ce qu'on a dit sur le basket ?");
+ const s=await lastSys();console.log('uses episode:',s.includes('Souvenir du')&&s.includes('parlé de basket'),'| tag:',(await p.locator('.msg.a').last().innerText()).includes('Souvenir'));
+ await p.click('#brain');
+ console.log('legend:',(await p.locator('.leg li.on b').allInnerTexts()).join(','),'| counts:',(await p.locator('.leg li[data-zone=memoire] span').innerText()));
+ await p.screenshot({path:'brain.png'});
+ await p.locator('[data-memdel]').first().click();console.log('after mem delete:',await p.evaluate(()=>JSON.parse(localStorage.getItem('nova-mem')).length));
+ await p.locator('[data-epdel]').first().click();console.log('after ep delete:',await p.evaluate(()=>JSON.parse(localStorage.getItem('nova-episodes')).length));
+ await p.click('[data-autol]');console.log('autolearn off:',await p.evaluate(()=>localStorage.getItem('nova-autolearn')));
+ await p.click('[data-kbclose]');
+ console.log('pageerrors',errs);await b.close();
+})();

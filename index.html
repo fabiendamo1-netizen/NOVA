@@ -51,6 +51,17 @@ main{overflow-y:auto;padding-top:18px;padding-bottom:18px;display:flex;flex-dire
 .steps .who.r{background:var(--ok)}.steps .who.c{background:#e08a00}.steps .who.m{background:var(--acc)}
 .steps .what{color:var(--ink)}.steps .obs{grid-column:2;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
 details.ag{font-size:14px;margin-bottom:8px}details.ag summary{cursor:pointer;color:var(--vio);font-weight:500}
+.brainfig{max-width:520px;margin:0 auto 12px}
+.brainfig svg{width:100%;height:auto;display:block}
+@media(prefers-reduced-motion:no-preference){.brainfig .rg.on{animation:glow 2.4s ease-in-out infinite}}
+@keyframes glow{50%{opacity:.7}}
+.leg{list-style:none;padding:0;margin:0 0 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px;text-align:left}
+.leg li{display:grid;grid-template-columns:auto 1fr auto;gap:0 10px;align-items:baseline;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.leg li.on{border-color:var(--vio)}
+.leg i{width:12px;height:12px;border-radius:50%;display:block;transform:translateY(1px)}
+.leg b{font-weight:600}.leg small{grid-column:2/4;color:var(--mute);font-size:13px}
+.leg span{font:600 14px Inter,sans-serif;color:var(--mute);white-space:nowrap}
+.card h3{font:700 19px/1.2 Sora,sans-serif;margin:18px 0 8px;text-align:left}
 .kbf{display:grid;gap:8px;margin:0 0 14px;text-align:left}
 .kbf input[type=text],.kbf textarea{font:16px/1.45 Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
 .kbf textarea{min-height:110px;resize:vertical}
@@ -117,7 +128,7 @@ textarea:disabled{opacity:.6}
       <div class="orb" id="orb" aria-hidden="true"></div>
       <div><h1>Nova <span class="tag" id="xtag" hidden>Expert</span></h1><div class="st" id="st">IA locale, sur ton appareil</div></div>
     </div>
-    <span><button class="ghost" id="kb" type="button">Connaissances</button> <button class="ghost" id="reset" type="button">Nouvelle discussion</button></span>
+    <span><button class="ghost" id="brain" type="button">Cerveau</button> <button class="ghost" id="kb" type="button">Connaissances</button> <button class="ghost" id="reset" type="button">Nouvelle discussion</button></span>
   </header>
   <div class="bar pad">
     <div class="chips" id="chips" role="group" aria-label="Personnalité"></div>
@@ -348,7 +359,7 @@ const STOP=new Set('les des une est que qui dans pour par sur avec pas plus son 
 const toks=t=>norm(t).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!STOP.has(w)).map(w=>w.length>5?w.replace(/(s|x|es)$/,''):w);
 function kbBuild(){
   const chunks=[];
-  for(const d of [...BUILTIN,...kb]){
+  for(const d of [...BUILTIN,...kb,...episodes.map(e=>({id:e.id,title:'Souvenir du '+new Date(e.t).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}),text:e.summary,episode:true}))]){
     let cur='';
     for(const para of d.text.split(/\n+/)){
       if((cur+'\n'+para).length>700&&cur){chunks.push({doc:d,text:cur.trim()});cur=''}
@@ -365,7 +376,7 @@ function kbSearch(q,k=3,max=1800){
   if(!kbIndex)kbBuild();const {chunks,df,avg,N}=kbIndex;const qs=[...new Set(toks(q))];if(!qs.length)return[];
   const res=chunks.map(c=>{let sc=0;for(const w of qs){const f=c.t.filter(x=>x===w).length;if(!f)continue;const idf=Math.log(1+(N-df[w]+0.5)/(df[w]+0.5));sc+=idf*f*2.2/(f+1.2*(0.25+0.75*c.t.length/avg))}return{c,sc}})
     .filter(r=>r.sc>0.9).sort((a,b)=>b.sc-a.sc).slice(0,k);
-  let n=0;const out=[];for(const r of res){const t=r.c.text.slice(0,max-n);if(t.length<60&&out.length)break;out.push({title:r.c.doc.title,text:t,builtin:!!r.c.doc.builtin});n+=t.length;if(n>=max)break}
+  let n=0;const out=[];for(const r of res){const t=r.c.text.slice(0,max-n);if(t.length<60&&out.length)break;out.push({title:r.c.doc.title,text:t,builtin:!!r.c.doc.builtin,episode:!!r.c.doc.episode});n+=t.length;if(n>=max)break}
   return out;
 }
 function kbSave(){
@@ -407,6 +418,86 @@ async function kbFiles(files){
     }catch(e){bad.push(f.name+' : '+e.message)}
   }
   kbPanel((done.length?'Appris : '+done.join(', ')+'. ':'')+(bad.length?'Non importé : '+bad.join(' ; '):''));
+}
+
+/* ============ Le cerveau de Nova ============
+   Autour du modèle (le « langage »), Nova a des zones qui s'activent selon ce qu'elle fait :
+   mémoire de l'utilisateur apprise toute seule, souvenirs des discussions passées, connaissances,
+   recherche, logique, raisonnement et compétences (agents). */
+let episodes=ls.get('nova-episodes',[]);if(!Array.isArray(episodes))episodes=[];
+let autoLearn=ls.get('nova-autolearn',true)!==false,bg=null,lastBrain=null;
+const ZONES=[
+  {k:'raison',n:'Raisonnement',l:'lobe frontal',c:'#5b3df5',d:'Planifie et réfléchit (modes Agent et Expert)'},
+  {k:'logique',n:'Logique',l:'lobe pariétal',c:'#e08a00',d:'Calcule et exécute du code'},
+  {k:'explo',n:'Exploration',l:'lobe occipital',c:'#1fc59a',d:'Cherche et lit sur Wikipédia'},
+  {k:'savoir',n:'Connaissances',l:'cortex associatif',c:'#2f8cff',d:'Ce que tu lui as appris'},
+  {k:'langage',n:'Langage',l:'lobe temporal',c:'#ff5a4e',d:'Comprend et écrit (le modèle Qwen)'},
+  {k:'memoire',n:'Mémoire',l:'hippocampe',c:'#d63fb0',d:'Ce qu\'elle sait de toi et ses souvenirs'},
+  {k:'skills',n:'Compétences',l:'cervelet',c:'#8a6d3b',d:'Les agentes spécialisées'}
+];
+function zonesUsed(tags,steps){
+  const z=new Set(['langage']),T=(tags||[]).join(' '),S=(steps||[]).map(x=>x.who).join(' ');
+  if(steps||expert)z.add('raison');
+  if(/Calcul|Programmeuse|Calculatrice/.test(T+S))z.add('logique');
+  if(/Wikipédia|Chercheuse|Lectrice/.test(T+S))z.add('explo');
+  if(/Connaissances|Bibliothécaire/.test(T+S))z.add('savoir');
+  if(mem.length||/Mémoris|Appris|Souvenir|Mémoire/.test(T+S))z.add('memoire');
+  if(steps&&steps.some(x=>x.obs))z.add('skills');
+  return [...z];
+}
+/* Apprentissage automatique : après chaque message, Nova repère ce que tu dis de durable sur toi */
+const firstPerson=/(^|[^a-zà-ÿ])(je|j'|j’|mon|ma|mes|moi|m'appelle)([^a-zà-ÿ]|$)/i;
+async function learnFrom(text,turn){
+  if(text.length<12||!firstPerson.test(text)||/\?\s*$/.test(text))return;
+  const raw=await plan([{role:'system',content:"Tu extrais les faits DURABLES que l'utilisateur dit sur lui-même : prénom, âge, famille, animaux, école, métier, goûts, passions, projets, lieu de vie. Ignore les questions, les demandes, les opinions passagères et les faits généraux. Écris chaque fait en une courte phrase à la 3e personne avec « Fabien » (ex. « Fabien a un chien nommé Rex »). Réponds UNIQUEMENT en JSON : {\"faits\": [\"...\"]} — liste vide s'il n'y a rien."},{role:'user',content:'Message de Fabien : '+text.slice(0,800)}]);
+  const j=parseJSON(raw);const got=Array.isArray(j?.faits)?j.faits:[];
+  const added=[];
+  for(let f of got.slice(0,3)){
+    f=String(f).replace(/\s+/g,' ').trim().slice(0,140);if(f.length<6||/\?/.test(f))continue;
+    const nf=norm(f);if(mem.some(m=>norm(m)===nf||norm(m).includes(nf)||nf.includes(norm(m))))continue;
+    mem.push(f);added.push(f);
+  }
+  if(!added.length)return;
+  mem=mem.slice(-60);ls.set('nova-mem',mem);
+  turn.tags=[...(turn.tags||[]),'Retenu tout seul : '+added.join(' ; ').slice(0,80)];saveTurns();
+  const meta=[...log.querySelectorAll('.msg.a .meta')].at(-1);
+  if(meta){const sp=document.createElement('span');sp.className='pill';sp.textContent='Retenu tout seul : '+added.join(' ; ').slice(0,80);meta.prepend(sp)}
+}
+/* Souvenirs : à la fin d'une discussion, Nova la résume et la garde en mémoire */
+async function remember(old){
+  const tr=old.map(t=>(t.role==='user'?'Fabien : ':'Nova : ')+(t.shown||t.content).replace(/\s+/g,' ').slice(0,400)).join('\n').slice(-3500);
+  const r=await engine.chat.completions.create({messages:[{role:'system',content:"Résume la discussion suivante en 1 ou 2 phrases, à la 3e personne (« Fabien et Nova ont parlé de… »), en gardant les sujets, les décisions et les informations importantes. Pas de titre, pas de liste."},{role:'user',content:tr}],temperature:0.3,max_tokens:140,extra_body:{enable_thinking:false}});
+  const sum=split(r.choices[0]?.message?.content||'').ans.replace(/\s+/g,' ').trim().slice(0,500);
+  if(sum.length<10)return;
+  episodes.push({id:Date.now().toString(36),t:Date.now(),summary:sum});episodes=episodes.slice(-50);ls.set('nova-episodes',episodes);kbIndex=null;
+}
+function brainSVG(on){
+  const R={raison:'<circle cx="95" cy="125" r="105"/>',logique:'<circle cx="238" cy="58" r="95"/>',explo:'<circle cx="348" cy="138" r="82"/>',savoir:'<ellipse cx="258" cy="128" rx="58" ry="42"/>',langage:'<ellipse cx="212" cy="202" rx="125" ry="46"/>',memoire:'<ellipse cx="226" cy="166" rx="40" ry="17"/>'};
+  const g=k=>{const z=ZONES.find(x=>x.k===k);return `<g class="rg${on.includes(k)?' on':''}" style="fill:${on.includes(k)?z.c:`color-mix(in srgb,${z.c} 26%,var(--panel))`}" stroke="var(--bg)" stroke-width="3"><title>${z.n}</title>${R[k]}</g>`};
+  return `<svg viewBox="0 0 420 290" role="img" aria-label="Cerveau de Nova, zones actives en couleur vive">
+  <defs><clipPath id="bc"><path d="M58,150 C38,78 112,18 205,22 C298,10 386,52 390,132 C396,192 344,216 302,213 C272,234 222,242 170,229 C110,232 68,206 58,150Z"/></clipPath></defs>
+  <path d="M262,214 C266,240 268,262 262,286 L292,286 C288,262 290,238 296,212Z" fill="var(--line)"/>
+  <g class="rg${on.includes('skills')?' on':''}" style="fill:${on.includes('skills')?'#8a6d3b':'color-mix(in srgb,#8a6d3b 26%,var(--panel))'}"><title>Compétences</title><ellipse cx="330" cy="232" rx="58" ry="32" stroke="var(--bg)" stroke-width="3"/>${[0,1,2,3].map(i=>`<path d="M${282+i*6},${222+i*8} Q330,${210+i*10} ${378-i*6},${222+i*8}" fill="none" stroke="var(--bg)" stroke-opacity=".5" stroke-width="2"/>`).join('')}</g>
+  <g clip-path="url(#bc)"><rect width="420" height="290" fill="var(--panel)"/>${['raison','logique','explo','savoir','langage','memoire'].map(g).join('')}
+  <g fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" stroke-linecap="round"><path d="M90,60 q20,30 0,60 q-20,30 5,60"/><path d="M150,40 q-15,40 10,70"/><path d="M200,90 q30,10 40,-30"/><path d="M290,80 q-10,30 20,45"/><path d="M330,170 q20,-15 40,5"/><path d="M120,180 q40,-20 80,0"/><path d="M60,130 q30,-10 40,15"/></g></g>
+  <path d="M58,150 C38,78 112,18 205,22 C298,10 386,52 390,132 C396,192 344,216 302,213 C272,234 222,242 170,229 C110,232 68,206 58,150Z" fill="none" stroke="var(--ink)" stroke-opacity=".25" stroke-width="2"/></svg>`;
+}
+function brainPanel(msg){
+  const on=lastBrain||[...turns].reverse().find(t=>t.brain)?.brain||[];
+  const cnt={savoir:kb.length+' appris',memoire:mem.length+(mem.length>1?' faits':' fait')+' · '+episodes.length+(episodes.length>1?' souvenirs':' souvenir'),skills:Object.keys(AGENTS).length+' agentes',langage:loaded!=null?MODELS[loaded].n:''};
+  log.innerHTML=`<div class="card"><h2>Le cerveau de Nova</h2>
+  <p>${on.length?'En couleur vive : les zones utilisées pour la dernière réponse.':'Les zones s\'allumeront quand Nova répondra.'} Le langage vient du modèle Qwen ; tout le reste, c'est le cerveau construit pour Nova par Fabien.</p>
+  ${msg?`<div class="gpu">${esc(msg)}</div>`:''}
+  <div class="brainfig">${brainSVG(on)}</div>
+  <ul class="leg">${ZONES.map(z=>`<li class="${on.includes(z.k)?'on':''}" data-zone="${z.k}"><i style="background:${z.c}"></i><b>${z.n}</b><span>${esc(cnt[z.k]||'')}</span><small>${z.l} · ${z.d}</small></li>`).join('')}</ul>
+  <div class="kbrow"><button class="sw" type="button" data-autol aria-pressed="${autoLearn}"><i></i>Apprentissage automatique</button></div>
+  <p style="margin-top:8px">Quand c'est activé, Nova retient toute seule ce que tu dis de durable sur toi, et garde un souvenir de chaque discussion quand tu cliques sur « Nouvelle discussion ».</p>
+  <h3>Ce que Nova sait de toi (${mem.length})</h3>
+  <ul class="kbl">${mem.length?mem.map((m,i)=>`<li><b>${esc(m)}</b><button class="act" type="button" data-memdel="${i}">Effacer</button></li>`).join(''):'<li><small>Rien pour l\'instant. Parle-lui de toi !</small></li>'}</ul>
+  <h3>Souvenirs de discussions (${episodes.length})</h3>
+  <ul class="kbl">${episodes.length?episodes.slice().reverse().map(e=>`<li><b>${esc(new Date(e.t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</b><small>${esc(e.summary)}</small><button class="act" type="button" data-epdel="${esc(e.id)}">Effacer</button></li>`).join(''):'<li><small>Aucun souvenir pour l\'instant.</small></li>'}</ul>
+  <div class="kbrow"><button class="act" type="button" data-kbopen>Gérer les connaissances (${kb.length})</button><button class="act" type="button" data-kbclose>Revenir à la discussion</button></div></div>`;
+  log.scrollTop=0;
 }
 
 /* Recherche Wikipédia (RAG) : le modèle reformule la question en mots-clés, on récupère les résumés des articles */
@@ -552,7 +643,7 @@ Règles :
 - Utilise du Markdown simple (listes, **gras**, blocs de code) quand c'est utile.
 Date du jour : ${date}.`;
   if(mem.length)s+="\nCe que tu sais de l'utilisateur :\n- "+mem.join('\n- ');
-  if(kbh?.length)s+="\n\nConnaissances que Fabien t'a apprises (fiables : utilise-les en priorité, même si elles contredisent ce que tu crois savoir) :\n"+kbh.map(c=>`« ${c.title} » : ${c.text}`).join('\n');
+  if(kbh?.length)s+="\n\nConnaissances que Fabien t'a apprises et souvenirs de vos discussions passées (fiables : utilise-les en priorité, même si elles contredisent ce que tu crois savoir) :\n"+kbh.map(c=>`« ${c.title} » : ${c.text}`).join('\n');
   if(src?.length)s+="\n\nExtraits de Wikipédia trouvés pour cette question. Appuie-toi dessus en priorité, cite-les avec [1], [2]…, et n'invente rien qui les contredise :\n"+src.map((x,i)=>`[${i+1}] ${x.title} : ${x.text}`).join('\n');
   if(notes)s+="\n\nNotes de ton équipe d'agents (résultats d'outils vérifiés, à utiliser en priorité et à ne pas contredire) :\n"+notes;
   if(expert)s+="\nMODE EXPERT : raisonne pas à pas avec rigueur et vérifie chaque fait et chaque calcul avant de conclure.";
@@ -583,7 +674,8 @@ async function respond(){
   const b=add('msg a','<span class="think">Nova réfléchit…</span>');
   busy=true;stopFlag=false;ui();
   const t0=Date.now();const tags=[...(u.tags||[])];let src=u.src||null,notes='',steps=null,pre='';
-  const kbh=kbSearch(u.shown||u.content);if(kbh.some(c=>!c.builtin))tags.push('Connaissances : '+[...new Set(kbh.filter(c=>!c.builtin).map(c=>c.title))].join(', ').slice(0,60));
+  if(bg){st.textContent='Nova range ses souvenirs…';await bg.catch(()=>{});bg=null}
+  const kbh=kbSearch(u.shown||u.content);const kbu=kbh.filter(c=>!c.builtin&&!c.episode);if(kbu.length)tags.push('Connaissances : '+[...new Set(kbu.map(c=>c.title))].join(', ').slice(0,60));if(kbh.some(c=>c.episode))tags.push('Souvenir');
   try{
     /* 1a. Mode Agent : l'équipe d'agents prépare le terrain */
     if(agentOn&&!u.steps){
@@ -634,7 +726,7 @@ async function respond(){
     if(!out)out=stopFlag?'(arrêté)':"Je n'ai pas réussi à répondre. Reformule ta question ?";
     tags.push(Math.round((Date.now()-t0)/1000)+' s');if(r.speed)tags.push(Math.round(r.speed)+' mots/s');
     if(steps&&expert&&tags.includes('Relue et corrigée'))steps=[...steps,{who:'Correctrice',c:'m',what:'Relecture et corrections faites.'}];
-    const t={role:'assistant',content:out,src,tags,steps};turns.push(t);saveTurns();
+    const t={role:'assistant',content:out,src,tags,steps,brain:zonesUsed(tags,steps)};lastBrain=t.brain;turns.push(t);saveTurns();
     b.remove();log.querySelectorAll('[data-regen]').forEach(x=>x.remove());bubble(t,true);
     if(voiceOn&&!stopFlag)say(out);
   }catch(e){
@@ -654,6 +746,7 @@ async function ask(text){
   if(cs.length){tags.push('Calcul exact');content+="\n\n[Résultats exacts calculés par la machine, à reprendre tels quels : "+cs.join(' ; ')+"]"}
   turns.push({role:'user',content,shown:text,tags});saveTurns();
   await respond();
+  if(autoLearn&&!tt&&!mm&&engine&&turns.at(-1)?.role==='assistant')bg=learnFrom(text,turns.at(-1));
 }
 function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/```[\s\S]*?```/g,' ').replace(/\[\d+\]/g,'').replace(/[#*`>_]/g,''));u.lang='fr-FR';speechSynthesis.speak(u)}catch(e){}}
 function fit(){q.style.height='auto';q.style.height=Math.min(q.scrollHeight,160)+'px'}
@@ -670,6 +763,10 @@ log.onclick=e=>{
   const s=e.target.closest('.sugg button');if(s)return ask(s.textContent);
   if(e.target.closest('[data-change]')){setup();return}
   if(e.target.closest('[data-rep]')){navigator.clipboard?.writeText(diag()).then(()=>{e.target.textContent='Copié !'},()=>{e.target.textContent='Sélectionne le texte et copie-le'});return}
+  const md_=e.target.closest('[data-memdel]');if(md_){mem.splice(+md_.dataset.memdel,1);ls.set('nova-mem',mem);brainPanel('Souvenir sur toi effacé.');return}
+  const ed=e.target.closest('[data-epdel]');if(ed){episodes=episodes.filter(x=>x.id!==ed.dataset.epdel);ls.set('nova-episodes',episodes);kbIndex=null;brainPanel('Souvenir de discussion effacé.');return}
+  if(e.target.closest('[data-autol]')){autoLearn=!autoLearn;ls.set('nova-autolearn',autoLearn);brainPanel(autoLearn?'Apprentissage automatique activé.':'Apprentissage automatique désactivé.');return}
+  if(e.target.closest('[data-kbopen]')){kbPanel();return}
   if(e.target.closest('[data-kbclose]')){engine?home():setup();return}
   const kd=e.target.closest('[data-kbdel]');if(kd){kb=kb.filter(d=>d.id!==kd.dataset.kbdel);kbSave();kbPanel('Connaissance oubliée.');return}
   if(e.target.closest('[data-kbexp]')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'nova-kb',version:1,items:kb.map(({title,text})=>({title,text}))},null,1)],{type:'application/json'}));a.download='nova-connaissances.json';document.body.append(a);a.click();a.remove();return}
@@ -683,7 +780,8 @@ $('kb').onclick=()=>{if(!busy)kbPanel()};
 log.addEventListener('submit',e=>{if(e.target.id!=='kbform')return;e.preventDefault();try{const t=kbAdd($('kbt').value,$('kbx').value);kbPanel('Appris : « '+t+' ».')}catch(err){kbPanel(err.message)}});
 log.addEventListener('change',e=>{if(e.target.id==='kbf'&&e.target.files.length)kbFiles([...e.target.files])});
 if(kb.length)$('kb').textContent='Connaissances ('+kb.length+')';
-$('reset').onclick=()=>{stopFlag=true;turns=[];saveTurns();engine?home():setup()};
+$('reset').onclick=()=>{stopFlag=true;const old=turns.slice();turns=[];saveTurns();if(engine&&old.length>=2){const prev=bg||Promise.resolve();bg=prev.catch(()=>{}).then(()=>remember(old))}engine?home():setup()};
+$('brain').onclick=()=>{if(!busy)brainPanel()};
 $('f').onsubmit=e=>{e.preventDefault();busy?(stopFlag=true):ask(q.value)};
 q.oninput=fit;
 q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!busy)ask(q.value)}};
@@ -704,7 +802,7 @@ if(SR){
 /* ============ Mises à jour automatiques ============
    Version en ligne (GitHub Pages) : Nova vérifie version.json et se recharge quand une version plus récente est publiée.
    Copie locale du fichier : si SITE est renseigné, Nova signale qu'une version plus récente est en ligne. */
-const VERSION='4.3';
+const VERSION='5.0';
 const SITE='';
 function newer(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
 async function checkUpdate(){
