@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Tests automatiques de Nova (navigateur sans écran + carte graphique simulée).
+# Le vrai modèle n'est pas téléchargé : un faux moteur simule ses réponses.
+set -u
+cd "$(dirname "$0")"
+VER=$(grep -o "web-llm@[0-9.]*" ../index.html | head -1 | cut -d@ -f2)
+if [ ! -f .webllm/package/lib/index.js ]; then
+  mkdir -p .webllm && (cd .webllm && npm pack "@mlc-ai/web-llm@$VER" -q >/dev/null 2>&1 && tar xzf ./*.tgz) || { echo "ÉCHEC : téléchargement de web-llm $VER"; exit 1; }
+fi
+fail=0
+check(){ # check <fichier> <texte attendu>...
+  local out; out=$(node "$1" 2>&1); shift
+  for want in "$@"; do
+    if grep -qF -- "$want" <<<"$out"; then echo "  OK   $want"; else echo "  ÉCHEC $want"; fail=1; fi
+  done
+  if grep -q "pageerrors \[\]" <<<"$out"; then echo "  OK   aucune erreur JS"; else echo "  ÉCHEC erreurs JS :"; echo "$out" | tail -20; fail=1; fi
+}
+echo "1. Démarrage (moteur réel, Hugging Face bloqué)"; check e2e.test.js "✔ Moteur chargé" "✔ Stockage du modèle" "Hugging Face"
+echo "2. Discussion (faux modèle)"; check fake.test.js "trop lourd pour ton appareil" "Calcul exact" "Sources : [1] Marie Curie" "Mémorisé" "auto-restart after reload, restored bubbles: 4"
+echo "3. Mode Agent (faux modèle)"; check agent.test.js "Chercheuse" "Je calcule : 1934-1867 · 67" "GEN+notes" "Rédactrice"
+[ $fail = 0 ] && echo "TOUS LES TESTS PASSENT" || { echo "DES TESTS ÉCHOUENT"; exit 1; }
