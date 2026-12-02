@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nova, ton IA locale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120e1c);--panel:light-dark(#f4f1fb,#1d1730);--ink:light-dark(#17121f,#f3effa);--mute:light-dark(#5f5870,#a99fbd);--line:light-dark(#e3ddef,#2e2645);--acc:#ff5a4e;--ok:#1fc59a;--vio:light-dark(#5b3df5,#9d8bff);--me:light-dark(#5b3df5,#6a4ff7)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden}
+.app{height:100%;display:grid;grid-template-rows:auto auto 1fr auto;max-width:920px;margin:0 auto}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-top:16px;padding-bottom:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.id{display:flex;align-items:center;gap:12px;flex:1 1 220px}
+.orb{width:48px;height:48px;border-radius:50%;flex:none;background:radial-gradient(circle at 32% 30%,#fff 0 8%,#a8ffd9 18%,var(--ok) 42%,#5b3df5 88%);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 18%,transparent)}
+.orb.x{background:radial-gradient(circle at 32% 30%,#fff 0 8%,#ffe08a 18%,#ff8a3d 40%,var(--acc) 62%,#3a1fd1 92%)}
+.orb.busy{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.orb.busy{animation:none}}
+h1{font:700 26px/1.05 Sora,sans-serif;letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:8px}
+.tag{font:600 12px Inter,sans-serif;background:var(--acc);color:#fff;border-radius:999px;padding:3px 8px}
+.st{color:var(--mute);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:500 14px Inter,sans-serif;border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 12px;border-radius:999px;cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{display:flex;align-items:center;gap:8px;font:600 14px Inter,sans-serif;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 6px;min-height:36px;background:none;color:var(--ink)}
+.sw i{width:34px;height:20px;border-radius:999px;background:var(--line);position:relative}
+.sw i::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.sw[aria-pressed=true]{border-color:var(--acc)}
+.sw[aria-pressed=true] i{background:var(--acc)}
+.sw[aria-pressed=true] i::after{left:16px}
+.sp{flex:1}
+.ghost{font:500 14px Inter,sans-serif;background:none;border:none;color:var(--vio);cursor:pointer;padding:8px 4px;min-height:36px}
+main{overflow-y:auto;padding-top:18px;padding-bottom:18px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:min(660px,90%);padding:12px 16px;border-radius:20px;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--me);color:#fff;border-bottom-right-radius:6px}
+.msg.a{align-self:flex-start;background:var(--panel);border-bottom-left-radius:6px}
+.msg p{margin:0 0 8px}.msg p:last-child{margin:0}
+.msg h3{font:700 17px/1.3 Sora,sans-serif;margin:10px 0 6px}
+.msg pre{background:#0b0812;color:#f3effa;padding:12px;border-radius:10px;overflow-x:auto;font:13px/1.5 ui-monospace,monospace;margin:8px 0}
+.msg code{font:14px ui-monospace,monospace;background:color-mix(in srgb,var(--vio) 14%,transparent);padding:1px 5px;border-radius:5px}
+.msg pre code{background:none;padding:0}
+.msg ul,.msg ol{margin:4px 0 8px;padding-left:22px}
+.steps{list-style:none;margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid var(--line);font-size:14px;display:grid;gap:6px}
+.steps li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline}
+.steps .who{font:600 12px Inter,sans-serif;color:#fff;background:var(--vio);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.steps .who.r{background:var(--ok)}.steps .who.c{background:#e08a00}.steps .who.m{background:var(--acc)}
+.steps .what{color:var(--ink)}.steps .obs{grid-column:2;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+details.ag{font-size:14px;margin-bottom:8px}details.ag summary{cursor:pointer;color:var(--vio);font-weight:500}
+.src{margin-top:8px;font-size:13px;color:var(--mute)}
+.src a{color:var(--vio)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.pill{font:500 12px Inter,sans-serif;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.act{font:500 13px Inter,sans-serif;color:var(--vio);background:none;border:none;cursor:pointer;padding:4px 6px}
+.think{color:var(--mute);font-style:italic}
+.err{color:var(--acc);font-size:14px;align-self:center;text-align:center;max-width:560px}
+.note{align-self:center;color:var(--mute);font-size:13px}
+.card{margin:auto;max-width:580px;width:100%;padding:8px 0}
+.card h2{font:700 30px/1.1 Sora,sans-serif;letter-spacing:-.02em;margin:0 0 8px}
+.card p{color:var(--mute);margin:0 0 14px}
+.gpu{font-size:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.gpu b{color:var(--ink)}
+.gpu.bad{border-color:var(--acc);color:var(--acc)}
+.models{display:grid;gap:8px;margin-bottom:14px}
+.model{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;color:var(--ink);font:inherit}
+.model[aria-pressed=true]{border-color:var(--vio);box-shadow:0 0 0 1px var(--vio)}
+.model b{font-weight:600}
+.model em{font-style:normal;font-size:12px;font-weight:600;color:#fff;background:var(--ok);border-radius:999px;padding:1px 7px;margin-left:6px}
+.model small{grid-column:2/4;color:var(--mute);font-size:14px}
+.model .sz{color:var(--mute);font-size:14px;white-space:nowrap}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);grid-row:1/3}
+.model[aria-pressed=true] .dot{border-color:var(--vio);background:var(--vio)}
+.big{font:600 16px Inter,sans-serif;background:var(--acc);color:#fff;border:none;border-radius:999px;padding:12px 22px;cursor:pointer;min-height:46px}
+.big:disabled{opacity:.5;cursor:default}
+.prog{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin:14px 0 6px}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--vio));transition:width .3s}
+.ptxt{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.pow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:6px;margin:0 0 16px;text-align:left}
+.pow div{font-size:14px;color:var(--mute);border-left:3px solid var(--ok);padding:2px 0 2px 10px}
+.pow b{display:block;color:var(--ink)}
+.sugg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px}
+.sugg button{text-align:left;font:15px/1.4 Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+details.mem{font-size:14px;color:var(--mute);margin-top:12px}
+details.mem summary{cursor:pointer;color:var(--vio);font-weight:500}
+details.mem ul{margin:6px 0;padding-left:20px;color:var(--ink)}
+.foot{border-top:1px solid var(--line);background:var(--bg);padding-top:10px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+form{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;font:16px/1.45 Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:11px 16px;max-height:160px;min-height:46px}
+textarea:focus{outline:2px solid var(--vio);outline-offset:1px}
+textarea:disabled{opacity:.6}
+.ic{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.ic.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.send{border:none;background:var(--acc);color:#fff}
+.send:disabled{opacity:.45;cursor:default}
+.send.stop{background:var(--ink);color:var(--bg)}
+.ic svg{width:20px;height:20px}
+@media(max-width:520px){h1{font-size:22px}.orb{width:40px;height:40px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="pad">
+    <div class="id">
+      <div class="orb" id="orb" aria-hidden="true"></div>
+      <div><h1>Nova <span class="tag" id="xtag" hidden>Expert</span></h1><div class="st" id="st">IA locale, sur ton appareil</div></div>
+    </div>
+    <button class="ghost" id="reset" type="button">Nouvelle discussion</button>
+  </header>
+  <div class="bar pad">
+    <div class="chips" id="chips" role="group" aria-label="Personnalité"></div>
+    <span class="sp"></span>
+    <button class="sw" id="wiki" type="button" aria-pressed="true" title="Cherche les faits sur Wikipédia avant de répondre"><i></i>Wikipédia</button>
+    <button class="sw" id="agent" type="button" aria-pressed="false" title="Une équipe d'agents planifie, cherche, calcule puis rédige"><i></i>Agent</button>
+    <button class="sw" id="xp" type="button" aria-pressed="false" title="Réflexion avant de répondre, puis relecture"><i></i>Expert</button>
+    <button class="sw" id="voice" type="button" aria-pressed="false" hidden><i></i>Voix</button>
+  </div>
+  <main id="log" class="pad" aria-live="polite"></main>
+  <div class="foot pad">
+    <form id="f">
+      <textarea id="q" rows="1" placeholder="Charge d'abord un modèle…" aria-label="Message" disabled></textarea>
+      <button class="ic" id="mic" type="button" title="Dicter" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button class="ic send" id="go" type="submit" aria-label="Envoyer" disabled></button>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+/* ============ Configuration ============
+   Moteur : WebLLM (open source) qui fait tourner le modèle Qwen 3.5 sur la carte graphique via WebGPU. */
+/* Trois serveurs différents pour le moteur : si l'un est bloqué, on essaie le suivant */
+const WEBLLM=['https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.88/+esm','https://unpkg.com/@mlc-ai/web-llm@0.2.88/lib/index.js','https://esm.run/@mlc-ai/web-llm@0.2.88'];
+const HF='https://huggingface.co/mlc-ai/';
+const MODELS=[
+  {k:'0.8B',n:'Mini',mb:[1630,1900],d:"Très rapide, marche sur presque tout. Réponses simples."},
+  {k:'2B',n:'Léger',mb:[2250,2600],d:"Bon compromis pour un ordinateur portable."},
+  {k:'4B',n:'Équilibré',mb:[3870,4680],d:"Nettement plus intelligent."},
+  {k:'9B',n:'Costaud',mb:[6430,7550],d:"Le plus malin. Demande une carte graphique d'au moins 8 Go."}
+];
+/* Budget de la mémoire de travail du modèle (4096 jetons ≈ 12 000 caractères en tout) */
+const BUDGET={history:4200,sources:2200};
+const P={
+  ami:{n:'Amie',d:"Tu es chaleureuse, drôle et bienveillante. Tu tutoies. Réponses naturelles et courtes (2 à 5 phrases sauf si on te demande plus)."},
+  prof:{n:'Prof',d:"Tu es une professeure patiente. Explique étape par étape, avec un exemple concret, puis pose une petite question pour vérifier la compréhension."},
+  code:{n:'Codeuse',d:"Tu es une développeuse experte. Donne du code complet et correct dans un bloc ``` avec le langage, puis 2 à 4 phrases d'explication."},
+  crea:{n:'Créative',d:"Tu es une autrice imaginative. Écris des textes originaux, imagés et vivants, avec un vrai début et une vraie fin."}
+};
+const SUGG=["Qui était Marie Curie ?","Combien font 48793 × 2917 / 13 ?","Retiens que j'adore le foot","Invente une histoire courte sur un dragon timide"];
+const I={send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'};
+
+/* ============ État ============ */
+const $=id=>document.getElementById(id);
+const log=$('log'),q=$('q'),go=$('go'),orb=$('orb'),st=$('st');
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let mode=ls.get('nova-mode','ami');if(!P[mode])mode='ami';
+let agentOn=!!ls.get('nova-agent',false),expert=!!ls.get('nova-x',false),wiki=ls.get('nova-wiki',true)!==false,voiceOn=false,busy=false,stopFlag=false,engine=null,webllm=null;
+let gpu={ok:false,f16:false,name:'',rec:2,msg:''};
+let pick=ls.get('nova-pick',null),loaded=null;
+let mem=ls.get('nova-mem',[]);if(!Array.isArray(mem))mem=[];
+let turns=ls.get('nova-turns',[]);if(!Array.isArray(turns))turns=[];
+const saveTurns=()=>ls.set('nova-turns',turns.slice(-30));
+const modelId=i=>`Qwen3.5-${MODELS[i].k}-${gpu.f16?'q4f16_1':'q4f32_1'}-MLC`;
+const STATUS=()=>loaded!=null?`IA locale · ${MODELS[loaded].n}`:'IA locale, sur ton appareil';
+
+/* ============ Rendu ============ */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inl=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+function md(t){
+  return t.split(/```[^\n]*\n?([\s\S]*?)(?:```|$)/).map((p,i)=>{
+    if(i%2)return '<pre><code>'+esc(p.replace(/\n$/,''))+'</code></pre>';
+    return p.trim().split(/\n{2,}/).filter(Boolean).map(b=>{
+      const L=b.split('\n');
+      if(L.length===1&&/^#{1,4}\s/.test(L[0]))return '<h3>'+inl(L[0].replace(/^#+\s/,''))+'</h3>';
+      if(L.every(l=>/^\s*[-*•]\s/.test(l)))return '<ul>'+L.map(l=>'<li>'+inl(l.replace(/^\s*[-*•]\s/,''))+'</li>').join('')+'</ul>';
+      if(L.every(l=>/^\s*\d+[.)]\s/.test(l)))return '<ol>'+L.map(l=>'<li>'+inl(l.replace(/^\s*\d+[.)]\s/,''))+'</li>').join('')+'</ol>';
+      return '<p>'+L.map(l=>/^#{1,4}\s/.test(l)?'<strong>'+inl(l.replace(/^#+\s/,''))+'</strong>':inl(l)).join('<br>')+'</p>';
+    }).join('');
+  }).join('');
+}
+/* Sépare le raisonnement interne <think>…</think> de la réponse, même si une balise manque */
+function split(t){
+  const c=t.indexOf('</think>');
+  if(c>=0)return{think:t.slice(0,c).replace(/^\s*<think>/,''),ans:t.slice(c+8).trimStart(),open:false};
+  if(/^\s*<think>/.test(t))return{think:t.replace(/^\s*<think>/,''),ans:'',open:true};
+  return{think:'',ans:t,open:false};
+}
+function add(cls,html){const d=document.createElement('div');d.className=cls;d.innerHTML=html;log.append(d);log.scrollTop=log.scrollHeight;return d}
+function chips(){$('chips').innerHTML=Object.entries(P).map(([k,v])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${k===mode}">${v.n}</button>`).join('')}
+function ui(){
+  orb.classList.toggle('busy',busy);orb.classList.toggle('x',expert);$('xtag').hidden=!expert;
+  $('xp').setAttribute('aria-pressed',expert);$('agent').setAttribute('aria-pressed',agentOn);$('wiki').setAttribute('aria-pressed',wiki);$('voice').setAttribute('aria-pressed',voiceOn);
+  go.innerHTML=busy?I.stop:I.send;go.classList.toggle('stop',busy);go.setAttribute('aria-label',busy?'Arrêter':'Envoyer');
+  go.disabled=!engine;q.disabled=!engine;q.placeholder=engine?'Écris à Nova…':"Charge d'abord un modèle…";
+}
+function srcHtml(src){return src?.length?'<div class="src">Sources : '+src.map((s,i)=>`<a href="https://fr.wikipedia.org/wiki/${encodeURIComponent(s.title.replace(/ /g,'_'))}" target="_blank" rel="noopener">[${i+1}] ${esc(s.title)}</a>`).join(' · ')+'</div>':''}
+function bubble(t,last){
+  const b=add('msg a',(t.steps?.length?`<details class="ag"><summary>Travail des agents (${t.steps.length} étapes)</summary>${stepsHtml(t.steps)}</details>`:'')+md(t.content)+srcHtml(t.src)+`<div class="meta">${(t.tags||[]).map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<button class="act" type="button" data-copy>Copier</button>${'speechSynthesis' in window?'<button class="act" type="button" data-say>Écouter</button>':''}${last?'<button class="act" type="button" data-regen>Régénérer</button>':''}</div>`);
+  b.dataset.raw=t.content;return b;
+}
+function memHtml(){return mem.length?`<details class="mem"><summary>Ce que Nova sait de toi (${mem.length})</summary><ul>${mem.map(m=>'<li>'+esc(m)+'</li>').join('')}</ul><button class="act" type="button" data-clear>Tout oublier</button></details>`:''}
+
+/* ============ Écran de démarrage : diagnostic matériel + choix du modèle ============ */
+async function detect(){
+  if(!navigator.gpu){gpu.msg="Ton navigateur ne gère pas WebGPU, la technologie qui fait tourner l'IA sur la carte graphique. Utilise Chrome ou Edge à jour sur ordinateur (ou Safari 26+). Sur Linux, active « Unsafe WebGPU » dans chrome://flags.";return}
+  try{
+    const a=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+    if(!a){gpu.msg="Aucune carte graphique utilisable. Vérifie que l'accélération matérielle est activée dans les paramètres du navigateur, puis redémarre-le.";return}
+    gpu.ok=true;gpu.f16=a.features.has('shader-f16');
+    const inf=a.info||{};gpu.name=[inf.vendor,inf.architecture,inf.description].filter(Boolean).join(' ')||'Carte graphique détectée';
+    /* Recommandation selon la taille max d'un tampon GPU et la RAM annoncée */
+    const buf=a.limits.maxBufferSize/2**20,ram=navigator.deviceMemory||8;
+    gpu.rec=buf>=2000&&ram>=8?2:buf>=1000&&ram>=4?1:0;
+    if(/apple/i.test(inf.vendor||'')&&ram>=8)gpu.rec=2;
+  }catch(e){gpu.msg="Impossible d'accéder à la carte graphique : "+(e?.message||e)}
+}
+function setup(msg){
+  if(pick==null||!MODELS[pick])pick=gpu.rec;
+  log.innerHTML=`<div class="card"><h2>Nova tourne chez toi.</h2>
+  <p>Aucun serveur, aucun compte. Le modèle est téléchargé une fois puis gardé par ton navigateur : ensuite Nova démarre en quelques secondes, même hors ligne.</p>
+  ${msg?`<div class="gpu bad"><b style="color:inherit">${esc(msg)}</b> Le rapport de diagnostic est en bas de la page.</div>`:''}
+  <div class="gpu ${gpu.ok?'':'bad'}">${gpu.ok?`<b>Diagnostic :</b> ${esc(gpu.name)} · calcul ${gpu.f16?'16 bits (rapide)':'32 bits (compatibilité)'} · modèle conseillé : <b>${MODELS[gpu.rec].n}</b>`:esc(gpu.msg)}</div>
+  <div class="models">${MODELS.map((m,i)=>`<button type="button" class="model" data-i="${i}" aria-pressed="${i===pick}"><span class="dot"></span><b>${m.n}${i===gpu.rec?'<em>Conseillé</em>':''}</b><span class="sz">≈ ${(m.mb[gpu.f16?0:1]/1000).toFixed(1).replace('.',',')} Go</span><small>${m.d}</small></button>`).join('')}</div>
+  <button class="big" id="load" type="button" ${gpu.ok?'':'disabled'}>Démarrer Nova</button>
+  <div id="pw" hidden><div class="prog"><i id="pb"></i></div><div class="ptxt" id="pt"></div></div>
+  ${report.length?`<details class="mem" open><summary>Rapport de diagnostic</summary><pre id="rep" style="white-space:pre-wrap;font-size:12px;overflow-x:auto">${esc(diag())}</pre><button class="act" type="button" data-rep>Copier le rapport</button></details>`:''}</div>`;
+  log.scrollTop=0;
+}
+function diag(){return [`Navigateur : ${navigator.userAgent}`,`Page : ${location.protocol} ${top!==self?'(dans un cadre)':''}`,`WebGPU : ${gpu.ok?'oui, '+gpu.name+(gpu.f16?' f16':' f32'):'non'}`,`RAM annoncée : ${navigator.deviceMemory||'?'} Go`,...report].join('\n')}
+/* Toute erreur imprévue s'affiche à l'écran au lieu de bloquer en silence */
+addEventListener('error',e=>{report.push('✘ Erreur JS : '+e.message);if(!engine&&!busy)setup('Erreur inattendue : '+e.message)});
+addEventListener('unhandledrejection',e=>{const m=e.reason?.message||String(e.reason);report.push('✘ Erreur : '+m);console.error(e.reason)});
+function home(){
+  log.innerHTML='';
+  if(turns.length){turns.forEach((t,i)=>t.role==='user'?add('msg u','<p>'+esc(t.shown||t.content).replace(/\n/g,'<br>')+'</p>'):bubble(t,i===turns.length-1));add('note','Discussion reprise. « Nouvelle discussion » pour repartir de zéro.');return}
+  log.innerHTML=`<div class="card" style="text-align:center"><h2>Salut, moi c'est Nova.</h2><p>Cerveau actif : ${esc(MODELS[loaded].n)}. Pose-moi une question, demande un texte ou du code.</p>
+  <div class="pow"><div><b>Wikipédia</b>Vérifie les faits et cite ses sources</div><div><b>Calcul exact</b>Les calculs sont faits par la machine</div><div><b>Mémoire</b>Dis « retiens que… »</div><div><b>Expert</b>Réfléchit, puis se relit</div></div>
+  <div class="sugg">${SUGG.map(s=>`<button type="button">${esc(s)}</button>`).join('')}</div>${memHtml()}
+  <button class="act" type="button" data-change style="margin-top:10px">Changer de modèle</button></div>`;
+}
+/* ============ Chargement, avec un plan B à chaque étape ============ */
+const report=[];const note=(ok,txt)=>{report.push((ok?'✔ ':'✘ ')+txt);console[ok?'log':'warn'](txt)};
+async function importEngine(){
+  for(const u of WEBLLM){
+    try{const m=await import(u);if(typeof m.CreateMLCEngine!=='function')throw new Error('module incomplet');note(true,'Moteur chargé depuis '+new URL(u).host);return m}
+    catch(e){note(false,'Moteur indisponible sur '+new URL(u).host+' : '+(e?.message||e))}
+  }
+  throw new Error("Impossible de télécharger le moteur d'IA depuis les 3 serveurs (connexion coupée, pare-feu, bloqueur de pub ou fichier ouvert dans un aperçu qui bloque Internet).");
+}
+async function cacheBackend(){
+  try{const c=await caches.open('nova-test');await c.put('https://nova.test/x',new Response('1'));await caches.delete('nova-test');note(true,'Stockage du modèle : Cache');return 'cache'}
+  catch(e){note(false,'Cache indisponible ('+(e?.message||e)+'), passage à IndexedDB');return 'indexeddb'}
+}
+async function reachHF(id){
+  try{const r=await fetch(HF+id+'/resolve/main/mlc-chat-config.json',{cache:'no-store'});if(!r.ok)throw new Error('code '+r.status);await r.json();note(true,'Hugging Face joignable ('+id+')');return true}
+  catch(e){note(false,'Hugging Face injoignable pour '+id+' : '+(e?.message||e));return false}
+}
+async function storageOk(i){
+  try{const {quota=0,usage=0}=await navigator.storage.estimate();const free=(quota-usage)/2**20;const need=MODELS[i].mb[gpu.f16?0:1]*0.8;note(free>need,`Espace de stockage : ${Math.round(free)} Mo libres, ${Math.round(need)} Mo nécessaires`);return free>need}catch(e){return true}
+}
+function fail(msg){busy=false;st.textContent=STATUS();setup(msg);ui()}
+async function load(){
+  $('load').disabled=true;$('pw').hidden=false;st.textContent='Chargement du modèle…';busy=true;ui();report.length=0;
+  const pt=t=>{$('pt').textContent=t};
+  if(top!==self)note(false,"Page ouverte dans un cadre/aperçu : ouvre plutôt le fichier directement dans Chrome ou Edge");
+  pt('Téléchargement du moteur…');
+  try{webllm=webllm||await importEngine()}catch(e){return fail(e.message)}
+  const backend=await cacheBackend();
+  const appConfig={...webllm.prebuiltAppConfig,cacheBackend:backend};
+  let i=pick,lastErr='';
+  while(i>=0){
+    for(const f16 of gpu.f16?[true,false]:[false]){
+      const id=`Qwen3.5-${MODELS[i].k}-${f16?'q4f16_1':'q4f32_1'}-MLC`;
+      if(!appConfig.model_list.some(m=>m.model_id===id)){note(false,id+' absent de la liste du moteur');continue}
+      pt('Vérification de '+MODELS[i].n+'…');
+      if(!await reachHF(id)){lastErr="Le site Hugging Face, où sont stockés les modèles, est inaccessible depuis ton réseau (pare-feu d'école ou d'entreprise, contrôle parental, bloqueur, ou pas d'Internet).";break}
+      if(!await storageOk(i)){lastErr="Pas assez d'espace disque pour ce modèle.";continue}
+      try{
+        if(engine){await engine.unload().catch(()=>{});engine=null}
+        engine=await webllm.CreateMLCEngine(id,{appConfig,initProgressCallback:r=>{$('pb').style.width=Math.round((r.progress||0)*100)+'%';pt((r.text||'').replace(/\[.*?\]\s*/,''))}});
+        /* Test de bon fonctionnement : le modèle doit vraiment répondre */
+        pt('Test du modèle…');
+        const t=await engine.chat.completions.create({messages:[{role:'user',content:'Réponds juste : OK'}],max_tokens:8,temperature:0,extra_body:{enable_thinking:false}});
+        if(!split(t.choices[0]?.message?.content||'').ans.trim())throw new Error('le modèle a répondu vide');
+        note(true,id+' chargé et testé');loaded=i;ls.set('nova-pick',i);ls.set('nova-ready',true);break;
+      }catch(e){engine=null;lastErr=e?.message||String(e);note(false,id+' : '+lastErr);console.error(e)}
+    }
+    if(engine||/Hugging Face/.test(lastErr))break;
+    if(i>0)pt(`${MODELS[i].n} ne passe pas, essai avec ${MODELS[i-1].n}…`);
+    i--;
+  }
+  busy=false;st.textContent=STATUS();
+  if(engine){home();if(i!==pick)add('note',`${MODELS[pick].n} était trop lourd pour ton appareil : Nova utilise ${MODELS[i].n}.`)}
+  else{ls.set('nova-ready',false);setup("Nova n'a pas pu démarrer. "+lastErr)}
+  ui();
+}
+
+/* ============ Outils ============ */
+/* Calculatrice sûre : seuls chiffres, opérateurs et fonctions mathématiques connues sont acceptés */
+function calc(expr){
+  const e=String(expr).replace(/×/g,'*').replace(/÷/g,'/').replace(/(\d),(\d)/g,'$1.$2').replace(/(\d)\s+(?=\d{3}\b)/g,'$1').replace(/\^/g,'**').replace(/\s+/g,'');
+  if(!/^[0-9+\-*/().%a-zA-Z]*$/.test(e))throw new Error('expression non autorisée');
+  const ok=['sqrt','cbrt','sin','cos','tan','log','log10','log2','exp','abs','round','floor','ceil','pow','min','max','PI','E'];
+  for(const w of e.match(/[a-zA-Z_]\w*/g)||[])if(!ok.includes(w))throw new Error('fonction inconnue : '+w);
+  const r=Function('M','"use strict";const{'+ok.join(',')+'}=M;return ('+e.replace(/\b0+(\d)/g,'$1')+')')(Math);
+  if(typeof r!=='number'||!isFinite(r))throw new Error('résultat invalide');
+  return +r.toPrecision(15);
+}
+/* Calcul exact : repère les calculs dans le message et les fait avec la machine */
+function calcs(text){
+  const out=[];const re=/[-(]?\d[\d\s.,]*(?:\s*[-+*/×÷x^%]\s*[(]?\s*-?\d[\d\s.,]*\)?)+/g;
+  for(const m of text.matchAll(re)){
+    if(/^\s*\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\s*$/.test(m[0]))continue; /* une date, pas un calcul */
+    let e=m[0].replace(/(\d)\s+(?=\d{3}\b)/g,'$1').replace(/,/g,'.').replace(/[×x]/g,'*').replace(/÷/g,'/').replace(/\^/g,'**').trim();
+    if(!/^[\d.+\-*/%() ]+$/.test(e)||!/[+\-*/%]/.test(e.replace(/^-/,'')))continue;
+    try{const r=Function('"use strict";return ('+e+')')();if(typeof r==='number'&&isFinite(r))out.push(`${m[0].trim()} = ${(+r.toPrecision(15)).toLocaleString('fr-FR',{maximumFractionDigits:10})}`)}catch(_){}
+  }
+  return out;
+}
+/* Mémoire longue : « retiens que … », « oublie tout » */
+function memory(text){
+  const t=text.trim();
+  if(/^oublie\s+tout/i.test(t)){mem=[];ls.set('nova-mem',mem);return 'Mémoire effacée'}
+  const m=t.match(/^(?:retiens|souviens[- ]toi|rappelle[- ]toi|n'oublie pas|mémorise)\s+(?:bien\s+)?(?:que\s+|qu')?(.+)/i);
+  if(m){const f=m[1].replace(/[.!]+$/,'').slice(0,200);mem=[...mem.filter(x=>x!==f),f].slice(-30);ls.set('nova-mem',mem);return 'Mémorisé'}
+  return '';
+}
+/* Recherche Wikipédia (RAG) : le modèle reformule la question en mots-clés, on récupère les résumés des articles */
+const needsFacts=t=>mode!=='crea'&&mode!=='code'&&t.length>8&&!/^(retiens|oublie|merci|salut|bonjour|coucou|ok|d'accord)/i.test(t)&&(/\?|^(qui|que|quoi|quel|quelle|quels|quelles|quand|où|ou|comment|pourquoi|combien|explique|c'est quoi|qu'est|parle|raconte-moi l'histoire|définis|donne)/i.test(t.trim()));
+async function keywords(text){
+  let out='';
+  const c=await engine.chat.completions.create({messages:[{role:'system',content:"Tu transformes une question en requête de recherche pour l'encyclopédie Wikipédia en français. Réponds UNIQUEMENT avec 1 à 5 mots-clés, sans ponctuation ni phrase."},{role:'user',content:"Question : "+text.slice(0,400)}],temperature:0,max_tokens:24,extra_body:{enable_thinking:false}});
+  out=split(c.choices[0]?.message?.content||'').ans.split('\n')[0].replace(/["«»*:]/g,'').trim();
+  return out.length>1&&out.length<80?out:text.slice(0,100);
+}
+async function wikiSearch(query){
+  const api='https://fr.wikipedia.org/w/api.php?format=json&origin=*&';
+  const sig=AbortSignal.timeout?AbortSignal.timeout(7000):undefined;
+  const s=await (await fetch(api+'action=query&list=search&srlimit=3&srsearch='+encodeURIComponent(query),{signal:sig})).json();
+  const ids=(s.query?.search||[]).map(r=>r.pageid);if(!ids.length)return[];
+  const e=await (await fetch(api+'action=query&prop=extracts&exintro=1&explaintext=1&exlimit=3&pageids='+ids.join('|'),{signal:sig})).json();
+  const per=Math.floor(BUDGET.sources/ids.length);
+  return ids.map(id=>e.query?.pages?.[id]).filter(p=>p&&p.extract).map(p=>({title:p.title,text:p.extract.replace(/\s+/g,' ').slice(0,per)}));
+}
+
+/* ============ Équipe d'agents ============
+   Boucle « penser → agir → observer » : la planificatrice choisit un outil, on l'exécute vraiment,
+   elle lit le résultat et recommence jusqu'à avoir assez d'informations. La rédactrice écrit ensuite. */
+const AGENTS={
+  chercher:{who:'Chercheuse',c:'r',d:"cherche sur Wikipédia. Entrée : 2 à 5 mots-clés précis.",run:async(x,ctx)=>{const r=await wikiSearch(x);for(const s of r)if(!ctx.src.some(y=>y.title===s.title)&&ctx.src.length<5)ctx.src.push(s);return r.length?r.map(s=>s.title+' : '+s.text.slice(0,450)).join('\n'):'Aucun résultat, essaie d\'autres mots-clés.'}},
+  calculer:{who:'Calculatrice',c:'c',d:"calcule exactement une expression mathématique. Entrée : l'expression, ex. (12+3)*4/7 ou sqrt(2).",run:x=>String(calc(x))},
+  retenir:{who:'Mémoire',c:'m',d:"mémorise durablement un fait sur l'utilisateur. Entrée : le fait.",run:x=>{const f=String(x).slice(0,200).trim();if(!f)throw new Error('fait vide');mem=[...mem.filter(m=>m!==f),f].slice(-30);ls.set('nova-mem',mem);return 'Retenu.'}},
+  date:{who:'Horloge',c:'c',d:"donne la date et l'heure actuelles. Entrée : vide.",run:()=>new Date().toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}
+};
+function stepsHtml(steps){return steps.length?'<ol class="steps">'+steps.map(x=>`<li><span class="who ${x.c||''}">${esc(x.who)}</span><span class="what">${esc(x.what)}</span>${x.obs?`<span class="obs">${esc(x.obs.slice(0,220))}${x.obs.length>220?'…':''}</span>`:''}</li>`).join('')+'</ol>':''}
+function parseJSON(t){t=split(t).ans;try{return JSON.parse(t)}catch(_){}const m=t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch(_){}}return null}
+let jsonMode=true;
+async function plan(messages){
+  const req={messages,temperature:0.2,max_tokens:220,extra_body:{enable_thinking:false}};
+  if(jsonMode){try{return (await engine.chat.completions.create({...req,response_format:{type:'json_object'}})).choices[0]?.message?.content||''}catch(e){console.warn('Mode JSON indisponible',e);jsonMode=false}}
+  return (await engine.chat.completions.create(req)).choices[0]?.message?.content||'';
+}
+async function runAgents(u,b){
+  const ctx={src:[]},steps=[],seen=new Set();
+  const tools=Object.entries(AGENTS).map(([k,v])=>`- ${k} : ${v.d}`).join('\n');
+  const msgs=[{role:'system',content:`Tu es la planificatrice d'une équipe d'agents IA. Tu résous la demande étape par étape en utilisant des outils réels.
+Outils :
+${tools}
+- repondre : quand tu as assez d'informations pour répondre. Entrée : vide.
+À CHAQUE tour, réponds UNIQUEMENT avec un objet JSON :
+{"pensee": "ce que tu sais déjà et ce qu'il manque, en une phrase", "action": "nom de l'outil", "entree": "texte"}
+Règles : utilise toujours calculer pour les calculs ; cherche les faits que tu ne connais pas avec certitude ; n'invente jamais le résultat d'un outil ; 5 outils maximum ; si la demande est simple (salutation, avis, texte créatif), choisis directement repondre.`+(mem.length?"\nCe que l'on sait de l'utilisateur : "+mem.join(' ; '):'')},
+    {role:'user',content:'Demande : '+(u.shown||u.content).slice(0,1500)}];
+  steps.push({who:'Planificatrice',what:'Analyse de la demande…'});b.innerHTML=stepsHtml(steps);
+  let fails=0;
+  for(let i=0;i<6&&!stopFlag;i++){
+    st.textContent=`Agents au travail · étape ${i+1}`;
+    const raw=await plan(msgs);const a=parseJSON(raw);
+    if(!a||typeof a.action!=='string'){if(++fails>=2)break;msgs.push({role:'assistant',content:raw.slice(0,300)},{role:'user',content:'Format invalide. Réponds uniquement avec l\'objet JSON demandé.'});continue}
+    const act=a.action.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(),inp=String(a.entree??'').trim();
+    steps[steps.length-1]={who:'Planificatrice',what:String(a.pensee||'Je décide de la suite.').slice(0,200)};
+    if(act==='repondre'||!AGENTS[act])break;
+    const key=act+'|'+inp.toLowerCase();
+    let obs;
+    if(seen.has(key))obs="Déjà fait. Choisis autre chose ou repondre.";
+    else{
+      seen.add(key);const T=AGENTS[act];
+      steps.push({who:T.who,c:T.c,what:act==='date'?'Je regarde l\'heure':(act==='chercher'?'Je cherche : ':act==='calculer'?'Je calcule : ':'Je retiens : ')+inp});b.innerHTML=stepsHtml(steps);
+      try{obs=String(await T.run(inp,ctx))}catch(e){obs='Erreur : '+(e?.message||e)}
+      steps[steps.length-1].obs=obs;
+    }
+    msgs.push({role:'assistant',content:JSON.stringify({pensee:a.pensee||'',action:act,entree:inp})},{role:'user',content:`Résultat de ${act} : ${obs.slice(0,1200)}\nÉtape suivante ? (JSON uniquement)`});
+    steps.push({who:'Planificatrice',what:'Je lis le résultat…'});b.innerHTML=stepsHtml(steps);
+    /* Garde la mémoire de travail sous contrôle */
+    while(msgs.reduce((n,m)=>n+m.content.length,0)>7000&&msgs.length>4)msgs.splice(2,2);
+  }
+  if(steps.at(-1)?.what==='Je lis le résultat…'||steps.at(-1)?.what==='Analyse de la demande…')steps.pop();
+  steps.push({who:'Rédactrice',c:'r',what:'Je rédige la réponse finale.'});
+  const notes=steps.filter(x=>x.obs).map(x=>`${x.who} — ${x.what} → ${x.obs.slice(0,600)}`).join('\n');
+  return{steps,notes,src:ctx.src};
+}
+
+/* ============ Génération ============ */
+function system(src,notes){
+  const date=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  let s=`Tu es Nova, une assistante IA. ${P[mode].d}
+Règles :
+- Réponds dans la langue de l'utilisateur (français par défaut).
+- Sois exacte. Si tu ne sais pas ou n'es pas sûre, dis-le clairement au lieu d'inventer.
+- Va droit au but, sans répéter la question ni te répéter.
+- Utilise du Markdown simple (listes, **gras**, blocs de code) quand c'est utile.
+Date du jour : ${date}.`;
+  if(mem.length)s+="\nCe que tu sais de l'utilisateur :\n- "+mem.join('\n- ');
+  if(src?.length)s+="\n\nExtraits de Wikipédia trouvés pour cette question. Appuie-toi dessus en priorité, cite-les avec [1], [2]…, et n'invente rien qui les contredise :\n"+src.map((x,i)=>`[${i+1}] ${x.title} : ${x.text}`).join('\n');
+  if(notes)s+="\n\nNotes de ton équipe d'agents (résultats d'outils vérifiés, à utiliser en priorité et à ne pas contredire) :\n"+notes;
+  if(expert)s+="\nMODE EXPERT : raisonne pas à pas avec rigueur et vérifie chaque fait et chaque calcul avant de conclure.";
+  return s;
+}
+/* Garde les messages les plus récents qui tiennent dans le budget de mémoire de travail */
+function history(budget){
+  const out=[];let n=0;
+  for(let i=turns.length-1;i>=0;i--){const c=turns[i].content;if(n+c.length>budget&&out.length)break;out.unshift({role:turns[i].role,content:c.slice(0,budget)});n+=c.length}
+  while(out.length&&out[0].role!=='user')out.shift();
+  return out;
+}
+async function gen(messages,b,think,maxTok,pre=''){
+  const chunks=await engine.chat.completions.create({messages,stream:true,stream_options:{include_usage:true},temperature:expert?0.4:mode==='crea'?0.85:0.6,top_p:0.9,repetition_penalty:1.05,presence_penalty:0.2,max_tokens:maxTok,extra_body:{enable_thinking:think}});
+  let t='',speed=0;
+  for await(const c of chunks){
+    if(stopFlag){engine.interruptGenerate();break}
+    t+=c.choices?.[0]?.delta?.content||'';
+    if(c.usage)speed=c.usage.extra?.decode_tokens_per_s||0;
+    const s=split(t);
+    b.innerHTML=pre+(s.ans?md(s.ans):`<span class="think">${s.think?'Réflexion… ('+s.think.trim().split(/\s+/).length+' mots)':'Nova réfléchit…'}</span>`);
+    log.scrollTop=log.scrollHeight;
+  }
+  return{ans:split(t).ans.trim(),speed};
+}
+async function respond(){
+  const u=turns[turns.length-1];if(!u||u.role!=='user')return;
+  const b=add('msg a','<span class="think">Nova réfléchit…</span>');
+  busy=true;stopFlag=false;ui();
+  const t0=Date.now();const tags=[...(u.tags||[])];let src=u.src||null,notes='',steps=null,pre='';
+  try{
+    /* 1a. Mode Agent : l'équipe d'agents prépare le terrain */
+    if(agentOn&&!u.steps){
+      const ag=await runAgents(u,b);steps=ag.steps;notes=ag.notes;if(ag.src.length)src=ag.src;
+      u.steps=steps;u.notes=notes;u.src=src;tags.push('Agents · '+steps.filter(x=>x.obs).length+' outil(s)');
+    }else if(u.steps){steps=u.steps;notes=u.notes||''}
+    if(steps)pre=stepsHtml(steps);
+    /* 1b. Recherche des faits (mode normal) */
+    if(!steps&&wiki&&!src&&!(u.tags||[]).includes('Calcul exact')&&needsFacts(u.shown||u.content)){
+      st.textContent='Recherche sur Wikipédia…';b.innerHTML='<span class="think">Recherche sur Wikipédia…</span>';
+      try{const kw=await keywords(u.shown||u.content);src=await wikiSearch(kw);u.src=src}catch(e){console.warn('Wikipédia indisponible',e);src=[]}
+      if(src.length)tags.push('Wikipédia');
+    }
+    if(stopFlag)throw{cancel:1};
+    /* 2. Réponse (avec repli automatique si la mémoire de travail déborde) */
+    st.textContent=expert?'Réflexion profonde…':'Nova écrit…';
+    let budget=BUDGET.history,r;
+    for(let tries=0;;tries++){
+      const msgs=[{role:'system',content:system(src,notes)},...history(budget)];
+      try{r=await gen(msgs,b,expert,expert?1800:1100,pre);break}
+      catch(e){if(tries<2&&/context window|exceed/i.test(e?.message||'')){budget=Math.floor(budget/2.5);if(tries===1)src=src?.slice(0,1);continue}throw e}
+    }
+    /* Si la réflexion a tout consommé sans réponse, on redemande sans réflexion */
+    if(!r.ans&&!stopFlag){b.innerHTML='<span class="think">Je formule la réponse…</span>';r=await gen([{role:'system',content:system(src,notes)},...history(BUDGET.history/2)],b,false,900,pre)}
+    let out=r.ans;
+    /* 3. Relecture critique (mode Expert) */
+    if(expert&&out&&!stopFlag){
+      st.textContent='Relecture…';b.insertAdjacentHTML('beforeend','<p class="think">Relecture et correction…</p>');
+      const fx=await gen([{role:'system',content:system(src,notes)},{role:'user',content:u.content},{role:'assistant',content:out},{role:'user',content:"Relis ta réponse comme un correcteur exigeant : corrige les erreurs de faits, de calcul, de logique ou de code et complète ce qui manque. Écris uniquement la version finale, sans parler de cette relecture."}],b,false,1100,pre+'<ol class="steps"><li><span class="who m">Correctrice</span><span class="what">Je relis et corrige.</span></li></ol>');
+      if(fx.ans&&fx.ans.length>out.length*0.4){out=fx.ans;tags.push('Relue et corrigée')}
+      r.speed=fx.speed||r.speed;
+    }
+    if(!out)out=stopFlag?'(arrêté)':"Je n'ai pas réussi à répondre. Reformule ta question ?";
+    tags.push(Math.round((Date.now()-t0)/1000)+' s');if(r.speed)tags.push(Math.round(r.speed)+' mots/s');
+    if(steps&&expert&&tags.includes('Relue et corrigée'))steps=[...steps,{who:'Correctrice',c:'m',what:'Relecture et corrections faites.'}];
+    const t={role:'assistant',content:out,src,tags,steps};turns.push(t);saveTurns();
+    b.remove();log.querySelectorAll('[data-regen]').forEach(x=>x.remove());bubble(t,true);
+    if(voiceOn&&!stopFlag)say(out);
+  }catch(e){
+    b.remove();
+    if(e?.cancel)add('note','Arrêté.');
+    else{console.error(e);const m=e?.message||String(e);add('err',/device|lost|memory|OOM/i.test(m)?"La carte graphique a lâché (mémoire pleine ?). Recharge la page et choisis un modèle plus petit.":"Erreur : "+esc(m))}
+  }finally{busy=false;st.textContent=STATUS();ui();q.focus()}
+}
+async function ask(text){
+  text=text.trim();if(!text||busy||!engine)return;
+  if(!turns.length)log.innerHTML='';
+  log.querySelectorAll('.note').forEach(n=>n.remove());
+  add('msg u','<p>'+esc(text).replace(/\n/g,'<br>')+'</p>');
+  q.value='';fit();
+  const tags=[];const mm=memory(text);if(mm)tags.push(mm);
+  const cs=calcs(text);let content=text;
+  if(cs.length){tags.push('Calcul exact');content+="\n\n[Résultats exacts calculés par la machine, à reprendre tels quels : "+cs.join(' ; ')+"]"}
+  turns.push({role:'user',content,shown:text,tags});saveTurns();
+  await respond();
+}
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/```[\s\S]*?```/g,' ').replace(/\[\d+\]/g,'').replace(/[#*`>_]/g,''));u.lang='fr-FR';speechSynthesis.speak(u)}catch(e){}}
+function fit(){q.style.height='auto';q.style.height=Math.min(q.scrollHeight,160)+'px'}
+
+/* ============ Événements ============ */
+$('chips').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;mode=c.dataset.k;ls.set('nova-mode',mode);chips()};
+$('xp').onclick=()=>{expert=!expert;ls.set('nova-x',expert);ui()};
+$('agent').onclick=()=>{agentOn=!agentOn;ls.set('nova-agent',agentOn);ui()};
+$('wiki').onclick=()=>{wiki=!wiki;ls.set('nova-wiki',wiki);ui()};
+$('voice').onclick=()=>{voiceOn=!voiceOn;if(!voiceOn)speechSynthesis.cancel();ui()};
+log.onclick=e=>{
+  const m=e.target.closest('.model');if(m){pick=+m.dataset.i;log.querySelectorAll('.model').forEach(x=>x.setAttribute('aria-pressed',x===m));return}
+  if(e.target.id==='load')return load();
+  const s=e.target.closest('.sugg button');if(s)return ask(s.textContent);
+  if(e.target.closest('[data-change]')){setup();return}
+  if(e.target.closest('[data-rep]')){navigator.clipboard?.writeText(diag()).then(()=>{e.target.textContent='Copié !'},()=>{e.target.textContent='Sélectionne le texte et copie-le'});return}
+  if(e.target.closest('[data-clear]')){mem=[];ls.set('nova-mem',mem);home();return}
+  if(e.target.closest('[data-regen]')&&!busy){turns.pop();const lu=turns.at(-1);if(lu){delete lu.steps;delete lu.notes;if(agentOn)delete lu.src}saveTurns();e.target.closest('.msg').remove();respond();return}
+  const msg=e.target.closest('.msg');
+  if(e.target.closest('[data-copy]')&&msg)navigator.clipboard?.writeText(msg.dataset.raw||'').then(()=>{e.target.textContent='Copié'},()=>{});
+  if(e.target.closest('[data-say]')&&msg)say(msg.dataset.raw||'');
+};
+$('reset').onclick=()=>{stopFlag=true;turns=[];saveTurns();engine?home():setup()};
+$('f').onsubmit=e=>{e.preventDefault();busy?(stopFlag=true):ask(q.value)};
+q.oninput=fit;
+q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!busy)ask(q.value)}};
+
+/* Voix (API du navigateur) */
+if('speechSynthesis' in window)$('voice').hidden=false;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){
+  const rec=new SR();rec.lang='fr-FR';rec.interimResults=true;let base='',on=false;
+  $('mic').hidden=false;
+  $('mic').onclick=()=>{if(on){rec.stop();return}base=q.value?q.value.replace(/\s*$/,' '):'';try{rec.start()}catch(e){}};
+  rec.onstart=()=>{on=true;$('mic').classList.add('on')};
+  rec.onend=()=>{on=false;$('mic').classList.remove('on')};
+  rec.onerror=()=>{on=false;$('mic').classList.remove('on')};
+  rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;q.value=base+t;fit()};
+}
+
+/* ============ Mises à jour automatiques ============
+   Version en ligne (GitHub Pages) : Nova vérifie version.json et se recharge quand une version plus récente est publiée.
+   Copie locale du fichier : si SITE est renseigné, Nova signale qu'une version plus récente est en ligne. */
+const VERSION='4.0';
+const SITE='';
+function newer(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
+async function checkUpdate(){
+  const online=location.protocol.startsWith('http');const base=online?'':SITE;if(!online&&!base)return;
+  try{
+    const v=await (await fetch(base+'version.json?t='+Date.now(),{cache:'no-store'})).json();
+    if(!newer(v.version,VERSION)||document.getElementById('upd'))return;
+    const n=document.createElement('div');n.id='upd';n.className='gpu';n.style.cssText='margin:8px 0 0';
+    n.innerHTML=`<b>Nouvelle version ${esc(v.version)} disponible.</b> ${esc(v.notes||'')} `;
+    const btn=document.createElement(online?'button':'a');btn.className='act';btn.textContent=online?'Mettre à jour':'Ouvrir la nouvelle version';
+    if(online)btn.onclick=()=>{if(!busy)location.reload()};else{btn.href=SITE;btn.target='_blank'}
+    n.append(btn);document.querySelector('.bar').after(n);
+    /* Mise à jour silencieuse si Nova ne travaille pas et qu'aucune discussion n'est en cours */
+    let done='';try{done=sessionStorage.getItem('nova-upd')||''}catch(_){}
+    if(online&&!busy&&!turns.length&&!engine&&done!==v.version){try{sessionStorage.setItem('nova-upd',v.version)}catch(_){}location.reload()}
+  }catch(e){console.warn('Vérification de mise à jour impossible',e)}
+}
+setTimeout(checkUpdate,3000);setInterval(checkUpdate,30*60*1000);
+
+chips();ui();
+log.innerHTML='<p class="note" style="margin:auto">Analyse de ton appareil…</p>';
+await detect();setup();ui();
+/* Si un modèle a déjà marché sur cet appareil, Nova redémarre toute seule (il est en cache) */
+if(gpu.ok&&ls.get('nova-ready',false)&&$('load'))load();
+</script>
+</body>
+</html>
