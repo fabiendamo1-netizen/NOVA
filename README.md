@@ -9,7 +9,9 @@ Ouvrir `index.html` (ou l'adresse GitHub Pages du dépôt) dans Chrome ou Edge r
 - 4 tailles de modèle, choix conseillé selon la carte graphique, plan B automatique vers un modèle plus petit
 - Mode Agent : planificatrice, chercheuse (Wikipédia), calculatrice, mémoire, horloge, rédactrice, correctrice
 - Mode Expert : réflexion puis relecture critique
-- Recherche Wikipédia avec sources, calcul exact, mémoire longue (« retiens que… »)
+- Recherche sur le web (DuckDuckGo, sinon Bing, via r.jina.ai) et Wikipédia avec sources, lecture de pages web,
+- Base de connaissances, apprentissage automatique, souvenirs des discussions, page Cerveau,
+- calcul exact, mémoire longue (« retiens que… »)
 - Dictée et lecture à voix haute
 - Rapport de diagnostic si le démarrage échoue
 - Mise à jour automatique via `version.json`
