@@ -51,6 +51,15 @@ main{overflow-y:auto;padding-top:18px;padding-bottom:18px;display:flex;flex-dire
 .steps .who.r{background:var(--ok)}.steps .who.c{background:#e08a00}.steps .who.m{background:var(--acc)}
 .steps .what{color:var(--ink)}.steps .obs{grid-column:2;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
 details.ag{font-size:14px;margin-bottom:8px}details.ag summary{cursor:pointer;color:var(--vio);font-weight:500}
+.kbf{display:grid;gap:8px;margin:0 0 14px;text-align:left}
+.kbf input[type=text],.kbf textarea{font:16px/1.45 Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+.kbf textarea{min-height:110px;resize:vertical}
+.kbrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kbl{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px;text-align:left}
+.kbl li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.kbl b{font-weight:600;overflow-wrap:anywhere}.kbl small{grid-column:1;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.kbl .act{grid-row:1/3;grid-column:2}
+.filebtn{font:500 14px Inter,sans-serif;color:var(--vio);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;background:none}
 .src{margin-top:8px;font-size:13px;color:var(--mute)}
 .src a{color:var(--vio)}
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
@@ -108,7 +117,7 @@ textarea:disabled{opacity:.6}
       <div class="orb" id="orb" aria-hidden="true"></div>
       <div><h1>Nova <span class="tag" id="xtag" hidden>Expert</span></h1><div class="st" id="st">IA locale, sur ton appareil</div></div>
     </div>
-    <button class="ghost" id="reset" type="button">Nouvelle discussion</button>
+    <span><button class="ghost" id="kb" type="button">Connaissances</button> <button class="ghost" id="reset" type="button">Nouvelle discussion</button></span>
   </header>
   <div class="bar pad">
     <div class="chips" id="chips" role="group" aria-label="Personnalité"></div>
@@ -236,7 +245,7 @@ function home(){
   log.innerHTML='';
   if(turns.length){turns.forEach((t,i)=>t.role==='user'?add('msg u','<p>'+esc(t.shown||t.content).replace(/\n/g,'<br>')+'</p>'):bubble(t,i===turns.length-1));add('note','Discussion reprise. « Nouvelle discussion » pour repartir de zéro.');return}
   log.innerHTML=`<div class="card" style="text-align:center"><h2>Salut, moi c'est Nova.</h2><p>Cerveau actif : ${esc(MODELS[loaded].n)}. Pose-moi une question, demande un texte ou du code.</p>
-  <div class="pow"><div><b>Wikipédia</b>Vérifie les faits et cite ses sources</div><div><b>Calcul exact</b>Les calculs sont faits par la machine</div><div><b>Mémoire</b>Dis « retiens que… »</div><div><b>Expert</b>Réfléchit, puis se relit</div></div>
+  <div class="pow"><div><b>Wikipédia</b>Vérifie les faits et cite ses sources</div><div><b>Calcul exact</b>Les calculs sont faits par la machine</div><div><b>Apprentissage</b>Dis « apprends que… » ou bouton Connaissances</div><div><b>Expert</b>Réfléchit, puis se relit</div></div>
   <div class="sugg">${SUGG.map(s=>`<button type="button">${esc(s)}</button>`).join('')}</div>${memHtml()}
   <button class="act" type="button" data-change style="margin-top:10px">Changer de modèle</button></div>`;
 }
@@ -327,6 +336,79 @@ function memory(text){
   if(m){const f=m[1].replace(/[.!]+$/,'').slice(0,200);mem=[...mem.filter(x=>x!==f),f].slice(-30);ls.set('nova-mem',mem);return 'Mémorisé'}
   return '';
 }
+/* ============ Base de connaissances (ce que Fabien apprend à Nova) ============
+   Stockée sur l'appareil. Avant chaque réponse, Nova y cherche les passages utiles (recherche BM25)
+   et les donne au modèle, qui s'appuie dessus en priorité. */
+const BUILTIN=[{id:'nova',title:'Nova (guide intégré)',builtin:true,text:`Nova est une IA de discussion en français créée par Fabien. Elle tourne entièrement dans le navigateur, sur la carte graphique de l'appareil, avec un modèle open source (Qwen 3.5) : aucun serveur, aucun compte, les discussions restent sur l'appareil.
+Fonctions de Nova : quatre tailles de modèle (Mini, Léger, Équilibré, Costaud) ; recherche Wikipédia avec sources ; calcul exact par la machine ; mémoire de l'utilisateur avec « retiens que… » ; base de connaissances avec « apprends que… » ou le bouton Connaissances ; mode Expert qui réfléchit puis se relit ; mode Agent avec une équipe (planificatrice, chercheuse, lectrice, programmeuse, calculatrice, mémoire, horloge, rédactrice, vérificatrice, correctrice) ; dictée et lecture à voix haute ; mises à jour automatiques chaque semaine.
+Nova est publiée sur https://fabiendamo1-netizen.github.io/NOVA/`}];
+let kb=ls.get('nova-kb',[]);if(!Array.isArray(kb))kb=[];
+let kbIndex=null;
+const STOP=new Set('les des une est que qui dans pour par sur avec pas plus son ses aux elle ils mais comme tout fait sont cette ces leur nous vous être avoir quoi quel quelle comment pourquoi combien quand dont très bien aussi alors donc fabien'.split(' '));
+const toks=t=>norm(t).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!STOP.has(w)).map(w=>w.length>5?w.replace(/(s|x|es)$/,''):w);
+function kbBuild(){
+  const chunks=[];
+  for(const d of [...BUILTIN,...kb]){
+    let cur='';
+    for(const para of d.text.split(/\n+/)){
+      if((cur+'\n'+para).length>700&&cur){chunks.push({doc:d,text:cur.trim()});cur=''}
+      cur+=(cur?'\n':'')+para;
+      while(cur.length>900){chunks.push({doc:d,text:cur.slice(0,800)});cur=cur.slice(800)}
+    }
+    if(cur.trim())chunks.push({doc:d,text:cur.trim()});
+  }
+  const df={};for(const c of chunks){c.t=toks(c.doc.title+' '+c.text);for(const w of new Set(c.t))df[w]=(df[w]||0)+1}
+  const avg=chunks.reduce((n,c)=>n+c.t.length,0)/(chunks.length||1);
+  kbIndex={chunks,df,avg,N:chunks.length};
+}
+function kbSearch(q,k=3,max=1800){
+  if(!kbIndex)kbBuild();const {chunks,df,avg,N}=kbIndex;const qs=[...new Set(toks(q))];if(!qs.length)return[];
+  const res=chunks.map(c=>{let sc=0;for(const w of qs){const f=c.t.filter(x=>x===w).length;if(!f)continue;const idf=Math.log(1+(N-df[w]+0.5)/(df[w]+0.5));sc+=idf*f*2.2/(f+1.2*(0.25+0.75*c.t.length/avg))}return{c,sc}})
+    .filter(r=>r.sc>0.9).sort((a,b)=>b.sc-a.sc).slice(0,k);
+  let n=0;const out=[];for(const r of res){const t=r.c.text.slice(0,max-n);if(t.length<60&&out.length)break;out.push({title:r.c.doc.title,text:t,builtin:!!r.c.doc.builtin});n+=t.length;if(n>=max)break}
+  return out;
+}
+function kbSave(){
+  try{localStorage.setItem('nova-kb',JSON.stringify(kb))}catch(e){kb.pop();throw new Error("Plus de place sur l'appareil pour de nouvelles connaissances. Supprime-en ou exporte-les.")}
+  kbIndex=null;$('kb').textContent='Connaissances'+(kb.length?' ('+kb.length+')':'');
+}
+function kbAdd(title,text){
+  text=String(text||'').replace(/\r/g,'').trim();if(!text)throw new Error('Rien à apprendre : le texte est vide.');
+  if(text.length>300000)throw new Error('Texte trop long (300 000 caractères maximum par connaissance).');
+  title=String(title||'').trim()||text.split(/\s+/).slice(0,6).join(' ').slice(0,60);
+  kb.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:title.slice(0,80),text,t:Date.now()});kbSave();return title;
+}
+/* « apprends que … » dans la discussion */
+function teach(text){
+  const m=text.trim().match(/^(?:apprends?|retiens cette info(?:rmation)?)\s*(?:que\s+|qu'|:\s*|\s)([\s\S]{3,})/i);
+  if(!m)return '';
+  try{kbAdd('',m[1].replace(/[.!]+$/,''));return 'Appris'}catch(e){return 'Pas appris : '+e.message}
+}
+function kbPanel(msg){
+  log.innerHTML=`<div class="card"><h2>Ce que Nova a appris</h2>
+  <p>Apprends-lui ce que tu veux : des infos sur toi, ton école, tes jeux, des cours, des règles… Avant de répondre, Nova cherche dans ces connaissances. Tu peux aussi lui écrire « apprends que… » dans la discussion. Tout reste sur ton appareil.</p>
+  ${msg?`<div class="gpu">${esc(msg)}</div>`:''}
+  <form class="kbf" id="kbform"><input type="text" id="kbt" placeholder="Titre (facultatif), ex. Mon équipe de foot" maxlength="80">
+  <textarea id="kbx" placeholder="Ce que Nova doit savoir…"></textarea>
+  <div class="kbrow"><button class="big" type="submit">Apprendre</button><label class="filebtn">Importer des fichiers (.txt, .md…)<input type="file" id="kbf" accept=".txt,.md,.csv,.json,.html,.htm,text/*" multiple hidden></label></div></form>
+  <ul class="kbl">${kb.length?kb.slice().reverse().map(d=>`<li><b>${esc(d.title)}</b><small>${esc(d.text.slice(0,140))}${d.text.length>140?'…':''} · ${d.text.length.toLocaleString('fr-FR')} caractères</small><button class="act" type="button" data-kbdel="${esc(d.id)}">Oublier</button></li>`).join(''):'<li><small>Rien pour l\'instant. Nova connaît seulement son guide intégré.</small></li>'}</ul>
+  <div class="kbrow">${kb.length?'<button class="act" type="button" data-kbexp>Exporter une sauvegarde</button>':''}<button class="act" type="button" data-kbclose>Revenir à la discussion</button></div></div>`;
+  log.scrollTop=0;
+}
+async function kbFiles(files){
+  const done=[],bad=[];
+  for(const f of files){
+    try{
+      if(f.size>2e6)throw new Error('trop gros (2 Mo max)');
+      let t=await f.text();
+      if(/\.json$/i.test(f.name)){try{const j=JSON.parse(t);if(j&&j.app==='nova-kb'&&Array.isArray(j.items)){for(const it of j.items)if(it&&it.text)kbAdd(it.title,it.text);done.push(f.name+' ('+j.items.length+' connaissances)');continue}}catch(_){}}
+      if(/\.html?$/i.test(f.name))t=new DOMParser().parseFromString(t,'text/html').body?.textContent||'';
+      kbAdd(f.name.replace(/\.[^.]+$/,''),t);done.push(f.name);
+    }catch(e){bad.push(f.name+' : '+e.message)}
+  }
+  kbPanel((done.length?'Appris : '+done.join(', ')+'. ':'')+(bad.length?'Non importé : '+bad.join(' ; '):''));
+}
+
 /* Recherche Wikipédia (RAG) : le modèle reformule la question en mots-clés, on récupère les résumés des articles */
 const needsFacts=t=>mode!=='crea'&&mode!=='code'&&t.length>8&&!/^(retiens|oublie|merci|salut|bonjour|coucou|ok|d'accord)/i.test(t)&&(/\?|^(qui|que|quoi|quel|quelle|quels|quelles|quand|où|ou|comment|pourquoi|combien|explique|c'est quoi|qu'est|parle|raconte-moi l'histoire|définis|donne)/i.test(t.trim()));
 async function keywords(text){
@@ -380,6 +462,7 @@ function runJS(code){
    Boucle « penser → agir → observer » : la planificatrice choisit un outil, on l'exécute vraiment,
    elle lit le résultat et recommence jusqu'à avoir assez d'informations. La rédactrice écrit ensuite. */
 const AGENTS={
+  connaissances:{who:'Bibliothécaire',c:'r',v:'Je cherche dans ce que Fabien m\'a appris : ',d:"cherche dans les connaissances que Fabien a apprises à Nova (infos personnelles, cours, documents). À utiliser EN PREMIER si la question peut concerner Fabien, ses proches, ses projets ou ses documents. Entrée : mots-clés.",run:x=>{const r=kbSearch(x,3,1400);return r.length?r.map(c=>c.title+' : '+c.text).join('\n'):'Rien trouvé dans les connaissances.'}},
   chercher:{who:'Chercheuse',c:'r',v:'Je cherche : ',d:"cherche sur Wikipédia (français, puis anglais si rien). Entrée : 2 à 5 mots-clés précis.",run:async(x,ctx)=>{let r=await wikiSearch(x);if(!r.length)r=await wikiSearch(x,'en');for(const s of r)if(!ctx.src.some(y=>y.title===s.title)&&ctx.src.length<5)ctx.src.push(s);return r.length?r.map(s=>s.title+' : '+s.text.slice(0,450)).join('\n'):'Aucun résultat, essaie d\'autres mots-clés.'}},
   lire:{who:'Lectrice',c:'r',v:'Je lis : ',d:"lit un article Wikipédia en entier et en extrait les passages utiles. Entrée : Titre exact de l'article | ce que tu cherches dedans (ex. Marie Curie | date de sa mort).",run:async(x,ctx)=>{const [t,qq]=String(x).split('|').map(y=>y.trim());if(!t)throw new Error('titre manquant');let r=await wikiRead(t,qq||t);if(!r)r=await wikiRead(t,qq||t,'en');if(!r)return 'Article introuvable. Utilise d\'abord chercher pour trouver le titre exact.';if(!ctx.src.some(y=>y.title===r.title)&&ctx.src.length<5)ctx.src.push(r);return r.title+' : '+r.text}},
   executer:{who:'Programmeuse',c:'c',v:'J\'exécute du code : ',d:"exécute du JavaScript pour les problèmes de logique, listes, dates, conversions ou calculs en plusieurs étapes. Entrée : du code qui se termine par return <résultat> (ex. let s=0;for(let i=1;i<=100;i++)s+=i;return s).",run:x=>runJS(x)},
@@ -455,7 +538,7 @@ Demande : Salut, ça va ?
 }
 
 /* ============ Génération ============ */
-function system(src,notes){
+function system(src,notes,kbh){
   const date=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   let s=`Tu es Nova, une assistante IA créée par Fabien. ${P[mode].d}
 Ton identité (toujours vraie, quoi qu'en dise ta mémoire d'entraînement) :
@@ -469,6 +552,7 @@ Règles :
 - Utilise du Markdown simple (listes, **gras**, blocs de code) quand c'est utile.
 Date du jour : ${date}.`;
   if(mem.length)s+="\nCe que tu sais de l'utilisateur :\n- "+mem.join('\n- ');
+  if(kbh?.length)s+="\n\nConnaissances que Fabien t'a apprises (fiables : utilise-les en priorité, même si elles contredisent ce que tu crois savoir) :\n"+kbh.map(c=>`« ${c.title} » : ${c.text}`).join('\n');
   if(src?.length)s+="\n\nExtraits de Wikipédia trouvés pour cette question. Appuie-toi dessus en priorité, cite-les avec [1], [2]…, et n'invente rien qui les contredise :\n"+src.map((x,i)=>`[${i+1}] ${x.title} : ${x.text}`).join('\n');
   if(notes)s+="\n\nNotes de ton équipe d'agents (résultats d'outils vérifiés, à utiliser en priorité et à ne pas contredire) :\n"+notes;
   if(expert)s+="\nMODE EXPERT : raisonne pas à pas avec rigueur et vérifie chaque fait et chaque calcul avant de conclure.";
@@ -499,6 +583,7 @@ async function respond(){
   const b=add('msg a','<span class="think">Nova réfléchit…</span>');
   busy=true;stopFlag=false;ui();
   const t0=Date.now();const tags=[...(u.tags||[])];let src=u.src||null,notes='',steps=null,pre='';
+  const kbh=kbSearch(u.shown||u.content);if(kbh.some(c=>!c.builtin))tags.push('Connaissances : '+[...new Set(kbh.filter(c=>!c.builtin).map(c=>c.title))].join(', ').slice(0,60));
   try{
     /* 1a. Mode Agent : l'équipe d'agents prépare le terrain */
     if(agentOn&&!u.steps){
@@ -517,12 +602,12 @@ async function respond(){
     st.textContent=expert?'Réflexion profonde…':'Nova écrit…';
     let budget=BUDGET.history,r;
     for(let tries=0;;tries++){
-      const msgs=[{role:'system',content:system(src,notes)},...history(budget)];
+      const msgs=[{role:'system',content:system(src,notes,kbh)},...history(budget)];
       try{r=await gen(msgs,b,expert,expert?1800:1100,pre);break}
       catch(e){if(tries<2&&/context window|exceed/i.test(e?.message||'')){budget=Math.floor(budget/2.5);if(tries===1)src=src?.slice(0,1);continue}throw e}
     }
     /* Si la réflexion a tout consommé sans réponse, on redemande sans réflexion */
-    if(!r.ans&&!stopFlag){b.innerHTML='<span class="think">Je formule la réponse…</span>';r=await gen([{role:'system',content:system(src,notes)},...history(BUDGET.history/2)],b,false,900,pre)}
+    if(!r.ans&&!stopFlag){b.innerHTML='<span class="think">Je formule la réponse…</span>';r=await gen([{role:'system',content:system(src,notes,kbh)},...history(BUDGET.history/2)],b,false,900,pre)}
     let out=r.ans;
     /* 2b. Vérificatrice (mode Agent) : compare la réponse aux résultats des outils et corrige si besoin */
     if(steps&&notes&&out&&!stopFlag){
@@ -532,7 +617,7 @@ async function respond(){
         const v=parseJSON(await plan([{role:'system',content:"Tu es la vérificatrice de l'équipe d'agents de Nova. Tu compares une réponse aux notes vérifiées (résultats réels des outils). Réponds UNIQUEMENT en JSON : {\"ok\": true ou false, \"probleme\": \"l'erreur précise, ou vide\"}. ok=false seulement si la réponse contredit les notes, se trompe dans un nombre ou un calcul, ou oublie de répondre à la question."},{role:'user',content:`Question : ${(u.shown||u.content).slice(0,600)}\n\nNotes vérifiées :\n${notes.slice(0,2500)}\n\nRéponse à vérifier :\n${out.slice(0,2000)}`}]));
         if(v&&v.ok===false&&String(v.probleme||'').trim()){
           vstep.what='Erreur trouvée : '+String(v.probleme).slice(0,160);const pre2=stepsHtml([...steps,vstep]);
-          const fx=await gen([{role:'system',content:system(src,notes)},{role:'user',content:u.content},{role:'assistant',content:out},{role:'user',content:'Une vérificatrice a trouvé ce problème dans ta réponse : '+String(v.probleme).slice(0,400)+'\nCorrige-le en t\'appuyant sur les notes. Écris uniquement la réponse finale corrigée.'}],b,false,1100,pre2);
+          const fx=await gen([{role:'system',content:system(src,notes,kbh)},{role:'user',content:u.content},{role:'assistant',content:out},{role:'user',content:'Une vérificatrice a trouvé ce problème dans ta réponse : '+String(v.probleme).slice(0,400)+'\nCorrige-le en t\'appuyant sur les notes. Écris uniquement la réponse finale corrigée.'}],b,false,1100,pre2);
           if(fx.ans){out=fx.ans;vstep.what+=' → corrigée';tags.push('Vérifiée et corrigée')}
         }else if(v){vstep.what='Réponse conforme aux résultats des outils.';tags.push('Vérifiée')}
         else vstep.what='Vérification impossible (format).';
@@ -542,7 +627,7 @@ async function respond(){
     /* 3. Relecture critique (mode Expert) */
     if(expert&&out&&!stopFlag){
       st.textContent='Relecture…';b.insertAdjacentHTML('beforeend','<p class="think">Relecture et correction…</p>');
-      const fx=await gen([{role:'system',content:system(src,notes)},{role:'user',content:u.content},{role:'assistant',content:out},{role:'user',content:"Relis ta réponse comme un correcteur exigeant : corrige les erreurs de faits, de calcul, de logique ou de code et complète ce qui manque. Écris uniquement la version finale, sans parler de cette relecture."}],b,false,1100,pre+'<ol class="steps"><li><span class="who m">Correctrice</span><span class="what">Je relis et corrige.</span></li></ol>');
+      const fx=await gen([{role:'system',content:system(src,notes,kbh)},{role:'user',content:u.content},{role:'assistant',content:out},{role:'user',content:"Relis ta réponse comme un correcteur exigeant : corrige les erreurs de faits, de calcul, de logique ou de code et complète ce qui manque. Écris uniquement la version finale, sans parler de cette relecture."}],b,false,1100,pre+'<ol class="steps"><li><span class="who m">Correctrice</span><span class="what">Je relis et corrige.</span></li></ol>');
       if(fx.ans&&fx.ans.length>out.length*0.4){out=fx.ans;tags.push('Relue et corrigée')}
       r.speed=fx.speed||r.speed;
     }
@@ -564,7 +649,7 @@ async function ask(text){
   log.querySelectorAll('.note').forEach(n=>n.remove());
   add('msg u','<p>'+esc(text).replace(/\n/g,'<br>')+'</p>');
   q.value='';fit();
-  const tags=[];const mm=memory(text);if(mm)tags.push(mm);
+  const tags=[];const tt=teach(text);if(tt)tags.push(tt);const mm=tt?'':memory(text);if(mm)tags.push(mm);
   const cs=calcs(text);let content=text;
   if(cs.length){tags.push('Calcul exact');content+="\n\n[Résultats exacts calculés par la machine, à reprendre tels quels : "+cs.join(' ; ')+"]"}
   turns.push({role:'user',content,shown:text,tags});saveTurns();
@@ -585,12 +670,19 @@ log.onclick=e=>{
   const s=e.target.closest('.sugg button');if(s)return ask(s.textContent);
   if(e.target.closest('[data-change]')){setup();return}
   if(e.target.closest('[data-rep]')){navigator.clipboard?.writeText(diag()).then(()=>{e.target.textContent='Copié !'},()=>{e.target.textContent='Sélectionne le texte et copie-le'});return}
+  if(e.target.closest('[data-kbclose]')){engine?home():setup();return}
+  const kd=e.target.closest('[data-kbdel]');if(kd){kb=kb.filter(d=>d.id!==kd.dataset.kbdel);kbSave();kbPanel('Connaissance oubliée.');return}
+  if(e.target.closest('[data-kbexp]')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'nova-kb',version:1,items:kb.map(({title,text})=>({title,text}))},null,1)],{type:'application/json'}));a.download='nova-connaissances.json';document.body.append(a);a.click();a.remove();return}
   if(e.target.closest('[data-clear]')){mem=[];ls.set('nova-mem',mem);home();return}
   if(e.target.closest('[data-regen]')&&!busy){turns.pop();const lu=turns.at(-1);if(lu){delete lu.steps;delete lu.notes;if(agentOn)delete lu.src}saveTurns();e.target.closest('.msg').remove();respond();return}
   const msg=e.target.closest('.msg');
   if(e.target.closest('[data-copy]')&&msg)navigator.clipboard?.writeText(msg.dataset.raw||'').then(()=>{e.target.textContent='Copié'},()=>{});
   if(e.target.closest('[data-say]')&&msg)say(msg.dataset.raw||'');
 };
+$('kb').onclick=()=>{if(!busy)kbPanel()};
+log.addEventListener('submit',e=>{if(e.target.id!=='kbform')return;e.preventDefault();try{const t=kbAdd($('kbt').value,$('kbx').value);kbPanel('Appris : « '+t+' ».')}catch(err){kbPanel(err.message)}});
+log.addEventListener('change',e=>{if(e.target.id==='kbf'&&e.target.files.length)kbFiles([...e.target.files])});
+if(kb.length)$('kb').textContent='Connaissances ('+kb.length+')';
 $('reset').onclick=()=>{stopFlag=true;turns=[];saveTurns();engine?home():setup()};
 $('f').onsubmit=e=>{e.preventDefault();busy?(stopFlag=true):ask(q.value)};
 q.oninput=fit;
@@ -612,7 +704,7 @@ if(SR){
 /* ============ Mises à jour automatiques ============
    Version en ligne (GitHub Pages) : Nova vérifie version.json et se recharge quand une version plus récente est publiée.
    Copie locale du fichier : si SITE est renseigné, Nova signale qu'une version plus récente est en ligne. */
-const VERSION='4.2';
+const VERSION='4.3';
 const SITE='';
 function newer(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
 async function checkUpdate(){
