@@ -17,5 +17,5 @@ check(){ # check <fichier> <texte attendu>...
 }
 echo "1. Démarrage (moteur réel, Hugging Face bloqué)"; check e2e.test.js "✔ Moteur chargé" "✔ Stockage du modèle" "Hugging Face"
 echo "2. Discussion (faux modèle)"; check fake.test.js "trop lourd pour ton appareil" "Calcul exact" "Sources : [1] Marie Curie" "Mémorisé" "auto-restart after reload, restored bubbles: 4" "identity: Fabien OK"
-echo "3. Mode Agent (faux modèle)"; check agent.test.js "Chercheuse" "Je calcule : 1934-1867 · 67" "GEN+notes" "Rédactrice"
+echo "3. Mode Agent (faux modèle)"; check agent.test.js "Chercheuse" "Je calcule : 1934-1867 · 67" "GEN+notes" "Rédactrice" "Lectrice · Je lis : Marie Curie | mort · Marie Curie : Elle reçoit deux prix Nobel" "meurt le 4 juillet 1934" "Programmeuse" "diff Résultat : 67" "plus de 3 secondes" "Résultat : undefined" "Erreur trouvée" "corrigée" "morte à 67 ans" "Vérifiée et corrigée"
 [ $fail = 0 ] && echo "TOUS LES TESTS PASSENT" || { echo "DES TESTS ÉCHOUENT"; exit 1; }

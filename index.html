@@ -195,7 +195,7 @@ function ui(){
   go.innerHTML=busy?I.stop:I.send;go.classList.toggle('stop',busy);go.setAttribute('aria-label',busy?'Arrêter':'Envoyer');
   go.disabled=!engine;q.disabled=!engine;q.placeholder=engine?'Écris à Nova…':"Charge d'abord un modèle…";
 }
-function srcHtml(src){return src?.length?'<div class="src">Sources : '+src.map((s,i)=>`<a href="https://fr.wikipedia.org/wiki/${encodeURIComponent(s.title.replace(/ /g,'_'))}" target="_blank" rel="noopener">[${i+1}] ${esc(s.title)}</a>`).join(' · ')+'</div>':''}
+function srcHtml(src){return src?.length?'<div class="src">Sources : '+src.map((s,i)=>`<a href="https://${s.lang==='en'?'en':'fr'}.wikipedia.org/wiki/${encodeURIComponent(s.title.replace(/ /g,'_'))}" target="_blank" rel="noopener">[${i+1}] ${esc(s.title)}</a>`).join(' · ')+'</div>':''}
 function bubble(t,last){
   const b=add('msg a',(t.steps?.length?`<details class="ag"><summary>Travail des agents (${t.steps.length} étapes)</summary>${stepsHtml(t.steps)}</details>`:'')+md(t.content)+srcHtml(t.src)+`<div class="meta">${(t.tags||[]).map(x=>`<span class="pill">${esc(x)}</span>`).join('')}<button class="act" type="button" data-copy>Copier</button>${'speechSynthesis' in window?'<button class="act" type="button" data-say>Écouter</button>':''}${last?'<button class="act" type="button" data-regen>Régénérer</button>':''}</div>`);
   b.dataset.raw=t.content;return b;
@@ -335,24 +335,57 @@ async function keywords(text){
   out=split(c.choices[0]?.message?.content||'').ans.split('\n')[0].replace(/["«»*:]/g,'').trim();
   return out.length>1&&out.length<80?out:text.slice(0,100);
 }
-async function wikiSearch(query){
-  const api='https://fr.wikipedia.org/w/api.php?format=json&origin=*&';
+async function wikiSearch(query,lang='fr'){
+  const api=`https://${lang}.wikipedia.org/w/api.php?format=json&origin=*&`;
   const sig=AbortSignal.timeout?AbortSignal.timeout(7000):undefined;
   const s=await (await fetch(api+'action=query&list=search&srlimit=3&srsearch='+encodeURIComponent(query),{signal:sig})).json();
   const ids=(s.query?.search||[]).map(r=>r.pageid);if(!ids.length)return[];
   const e=await (await fetch(api+'action=query&prop=extracts&exintro=1&explaintext=1&exlimit=3&pageids='+ids.join('|'),{signal:sig})).json();
   const per=Math.floor(BUDGET.sources/ids.length);
-  return ids.map(id=>e.query?.pages?.[id]).filter(p=>p&&p.extract).map(p=>({title:p.title,text:p.extract.replace(/\s+/g,' ').slice(0,per)}));
+  return ids.map(id=>e.query?.pages?.[id]).filter(p=>p&&p.extract).map(p=>({title:p.title,lang,text:p.extract.replace(/\s+/g,' ').slice(0,per)}));
+}
+/* Lit un article entier et ne garde que les paragraphes qui parlent de la question */
+const norm=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+async function wikiRead(title,question,lang='fr'){
+  const api=`https://${lang}.wikipedia.org/w/api.php?format=json&origin=*&`;
+  const sig=AbortSignal.timeout?AbortSignal.timeout(8000):undefined;
+  const e=await (await fetch(api+'action=query&prop=extracts&explaintext=1&redirects=1&titles='+encodeURIComponent(title),{signal:sig})).json();
+  const pg=Object.values(e.query?.pages||{})[0];
+  if(!pg||!pg.extract)return null;
+  const words=norm(question).split(/[^a-z0-9]+/).filter(w=>w.length>3);
+  const paras=pg.extract.split(/\n+/).map(x=>x.trim()).filter(x=>x.length>40&&!/^=+/.test(x));
+  const scored=paras.map((x,i)=>({x,i,sc:words.reduce((n,w)=>n+(norm(x).includes(w)?1:0),0)+(i===0?0.5:0)}));
+  const best=scored.sort((a,b)=>b.sc-a.sc).slice(0,3).sort((a,b)=>a.i-b.i).map(o=>o.x);
+  return {title:pg.title,lang,text:best.join('\n').slice(0,1300)};
+}
+
+/* Exécute du JavaScript écrit par l'agente Programmeuse dans un bac à sable isolé :
+   un Web Worker sans accès au réseau ni à la page, arrêté au bout de 3 secondes. */
+const WORKER_SRC=`for(const k of ['fetch','XMLHttpRequest','WebSocket','EventSource','importScripts','indexedDB','caches','BroadcastChannel'])try{self[k]=undefined}catch(e){}
+self.onmessage=e=>{const out=[];const show=x=>typeof x==='object'?JSON.stringify(x):String(x);
+const con={log:(...a)=>out.push(a.map(show).join(' '))};con.info=con.warn=con.error=con.log;
+try{const r=new Function('console','"use strict";'+e.data)(con);postMessage({ok:true,out:out.join('\\n'),r:r===undefined?'':show(r)})}
+catch(err){postMessage({ok:false,err:String(err)})}};`;
+function runJS(code){
+  return new Promise(res=>{
+    let w;try{w=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})))}catch(e){return res('Erreur : bac à sable indisponible')}
+    const t=setTimeout(()=>{w.terminate();res('Erreur : le code a pris plus de 3 secondes (boucle infinie ?)')},3000);
+    w.onmessage=e=>{clearTimeout(t);w.terminate();const d=e.data;res(d.ok?((d.out?d.out+'\n':'')+(d.r?'Résultat : '+d.r:'')).trim().slice(0,900)||'(aucune sortie : termine par return ou console.log)':'Erreur : '+d.err)};
+    w.onerror=e=>{clearTimeout(t);w.terminate();res('Erreur : '+(e.message||'code invalide'))};
+    w.postMessage(String(code).replace(/^```\w*\n?|```$/g,''));
+  });
 }
 
 /* ============ Équipe d'agents ============
    Boucle « penser → agir → observer » : la planificatrice choisit un outil, on l'exécute vraiment,
    elle lit le résultat et recommence jusqu'à avoir assez d'informations. La rédactrice écrit ensuite. */
 const AGENTS={
-  chercher:{who:'Chercheuse',c:'r',d:"cherche sur Wikipédia. Entrée : 2 à 5 mots-clés précis.",run:async(x,ctx)=>{const r=await wikiSearch(x);for(const s of r)if(!ctx.src.some(y=>y.title===s.title)&&ctx.src.length<5)ctx.src.push(s);return r.length?r.map(s=>s.title+' : '+s.text.slice(0,450)).join('\n'):'Aucun résultat, essaie d\'autres mots-clés.'}},
-  calculer:{who:'Calculatrice',c:'c',d:"calcule exactement une expression mathématique. Entrée : l'expression, ex. (12+3)*4/7 ou sqrt(2).",run:x=>String(calc(x))},
-  retenir:{who:'Mémoire',c:'m',d:"mémorise durablement un fait sur l'utilisateur. Entrée : le fait.",run:x=>{const f=String(x).slice(0,200).trim();if(!f)throw new Error('fait vide');mem=[...mem.filter(m=>m!==f),f].slice(-30);ls.set('nova-mem',mem);return 'Retenu.'}},
-  date:{who:'Horloge',c:'c',d:"donne la date et l'heure actuelles. Entrée : vide.",run:()=>new Date().toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}
+  chercher:{who:'Chercheuse',c:'r',v:'Je cherche : ',d:"cherche sur Wikipédia (français, puis anglais si rien). Entrée : 2 à 5 mots-clés précis.",run:async(x,ctx)=>{let r=await wikiSearch(x);if(!r.length)r=await wikiSearch(x,'en');for(const s of r)if(!ctx.src.some(y=>y.title===s.title)&&ctx.src.length<5)ctx.src.push(s);return r.length?r.map(s=>s.title+' : '+s.text.slice(0,450)).join('\n'):'Aucun résultat, essaie d\'autres mots-clés.'}},
+  lire:{who:'Lectrice',c:'r',v:'Je lis : ',d:"lit un article Wikipédia en entier et en extrait les passages utiles. Entrée : Titre exact de l'article | ce que tu cherches dedans (ex. Marie Curie | date de sa mort).",run:async(x,ctx)=>{const [t,qq]=String(x).split('|').map(y=>y.trim());if(!t)throw new Error('titre manquant');let r=await wikiRead(t,qq||t);if(!r)r=await wikiRead(t,qq||t,'en');if(!r)return 'Article introuvable. Utilise d\'abord chercher pour trouver le titre exact.';if(!ctx.src.some(y=>y.title===r.title)&&ctx.src.length<5)ctx.src.push(r);return r.title+' : '+r.text}},
+  executer:{who:'Programmeuse',c:'c',v:'J\'exécute du code : ',d:"exécute du JavaScript pour les problèmes de logique, listes, dates, conversions ou calculs en plusieurs étapes. Entrée : du code qui se termine par return <résultat> (ex. let s=0;for(let i=1;i<=100;i++)s+=i;return s).",run:x=>runJS(x)},
+  calculer:{who:'Calculatrice',c:'c',v:'Je calcule : ',d:"calcule exactement une expression mathématique. Entrée : l'expression, ex. (12+3)*4/7 ou sqrt(2).",run:x=>String(calc(x))},
+  retenir:{who:'Mémoire',c:'m',v:'Je retiens : ',d:"mémorise durablement un fait sur l'utilisateur. Entrée : le fait.",run:x=>{const f=String(x).slice(0,200).trim();if(!f)throw new Error('fait vide');mem=[...mem.filter(m=>m!==f),f].slice(-30);ls.set('nova-mem',mem);return 'Retenu.'}},
+  date:{who:'Horloge',c:'c',v:'Je regarde l\'heure',d:"donne la date et l'heure actuelles. Entrée : vide.",run:()=>new Date().toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'short'})}
 };
 function stepsHtml(steps){return steps.length?'<ol class="steps">'+steps.map(x=>`<li><span class="who ${x.c||''}">${esc(x.who)}</span><span class="what">${esc(x.what)}</span>${x.obs?`<span class="obs">${esc(x.obs.slice(0,220))}${x.obs.length>220?'…':''}</span>`:''}</li>`).join('')+'</ol>':''}
 function parseJSON(t){t=split(t).ans;try{return JSON.parse(t)}catch(_){}const m=t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch(_){}}return null}
@@ -371,11 +404,30 @@ ${tools}
 - repondre : quand tu as assez d'informations pour répondre. Entrée : vide.
 À CHAQUE tour, réponds UNIQUEMENT avec un objet JSON :
 {"pensee": "ce que tu sais déjà et ce qu'il manque, en une phrase", "action": "nom de l'outil", "entree": "texte"}
-Règles : utilise toujours calculer pour les calculs ; cherche les faits que tu ne connais pas avec certitude ; n'invente jamais le résultat d'un outil ; 5 outils maximum ; si la demande est simple (salutation, avis, texte créatif), choisis directement repondre.`+(mem.length?"\nCe que l'on sait de l'utilisateur : "+mem.join(' ; '):'')},
+Méthode :
+1. Découpe la demande en petites questions.
+2. Pour chaque fait que tu ne connais pas avec certitude : chercher, puis lire l'article si le résumé ne suffit pas.
+3. Pour tout calcul : calculer ; pour un calcul en plusieurs étapes, une liste ou de la logique : executer.
+4. Vérifie que tu as TOUT ce qu'il faut, puis repondre.
+Règles : n'invente jamais le résultat d'un outil ; ne refais pas une action déjà faite ; 6 outils maximum ; si la demande est simple (salutation, avis, texte créatif, question sur Nova), choisis directement repondre.
+
+EXEMPLE (pour comprendre le format, ce n'est pas la demande actuelle) :
+Demande : Quel âge aurait Victor Hugo aujourd'hui ?
+{"pensee": "Il me faut sa date de naissance", "action": "chercher", "entree": "Victor Hugo"}
+Résultat de chercher : Victor Hugo : … né le 26 février 1802 à Besançon …
+{"pensee": "Né en 1802, il me faut l'année actuelle", "action": "date", "entree": ""}
+Résultat de date : mercredi 2 décembre 2026
+{"pensee": "Je calcule 2026 - 1802", "action": "calculer", "entree": "2026-1802"}
+Résultat de calculer : 224
+{"pensee": "J'ai tout : 224 ans", "action": "repondre", "entree": ""}
+
+EXEMPLE 2 :
+Demande : Salut, ça va ?
+{"pensee": "Simple salutation, aucun outil nécessaire", "action": "repondre", "entree": ""}`+(mem.length?"\nCe que l'on sait de l'utilisateur : "+mem.join(' ; '):'')},
     {role:'user',content:'Demande : '+(u.shown||u.content).slice(0,1500)}];
   steps.push({who:'Planificatrice',what:'Analyse de la demande…'});b.innerHTML=stepsHtml(steps);
   let fails=0;
-  for(let i=0;i<6&&!stopFlag;i++){
+  for(let i=0;i<8&&!stopFlag;i++){
     st.textContent=`Agents au travail · étape ${i+1}`;
     const raw=await plan(msgs);const a=parseJSON(raw);
     if(!a||typeof a.action!=='string'){if(++fails>=2)break;msgs.push({role:'assistant',content:raw.slice(0,300)},{role:'user',content:'Format invalide. Réponds uniquement avec l\'objet JSON demandé.'});continue}
@@ -387,14 +439,14 @@ Règles : utilise toujours calculer pour les calculs ; cherche les faits que tu 
     if(seen.has(key))obs="Déjà fait. Choisis autre chose ou repondre.";
     else{
       seen.add(key);const T=AGENTS[act];
-      steps.push({who:T.who,c:T.c,what:act==='date'?'Je regarde l\'heure':(act==='chercher'?'Je cherche : ':act==='calculer'?'Je calcule : ':'Je retiens : ')+inp});b.innerHTML=stepsHtml(steps);
+      steps.push({who:T.who,c:T.c,what:T.v+(act==='date'?'':act==='executer'?inp.replace(/\s+/g,' ').slice(0,90):inp)});b.innerHTML=stepsHtml(steps);
       try{obs=String(await T.run(inp,ctx))}catch(e){obs='Erreur : '+(e?.message||e)}
       steps[steps.length-1].obs=obs;
     }
     msgs.push({role:'assistant',content:JSON.stringify({pensee:a.pensee||'',action:act,entree:inp})},{role:'user',content:`Résultat de ${act} : ${obs.slice(0,1200)}\nÉtape suivante ? (JSON uniquement)`});
     steps.push({who:'Planificatrice',what:'Je lis le résultat…'});b.innerHTML=stepsHtml(steps);
     /* Garde la mémoire de travail sous contrôle */
-    while(msgs.reduce((n,m)=>n+m.content.length,0)>7000&&msgs.length>4)msgs.splice(2,2);
+    while(msgs.reduce((n,m)=>n+m.content.length,0)>6500&&msgs.length>4)msgs.splice(2,2);
   }
   if(steps.at(-1)?.what==='Je lis le résultat…'||steps.at(-1)?.what==='Analyse de la demande…')steps.pop();
   steps.push({who:'Rédactrice',c:'r',what:'Je rédige la réponse finale.'});
@@ -472,6 +524,21 @@ async function respond(){
     /* Si la réflexion a tout consommé sans réponse, on redemande sans réflexion */
     if(!r.ans&&!stopFlag){b.innerHTML='<span class="think">Je formule la réponse…</span>';r=await gen([{role:'system',content:system(src,notes)},...history(BUDGET.history/2)],b,false,900,pre)}
     let out=r.ans;
+    /* 2b. Vérificatrice (mode Agent) : compare la réponse aux résultats des outils et corrige si besoin */
+    if(steps&&notes&&out&&!stopFlag){
+      st.textContent='Vérification…';const vstep={who:'Vérificatrice',c:'m',what:'Je compare la réponse aux résultats des outils.'};
+      b.innerHTML=stepsHtml([...steps,vstep])+md(out);
+      try{
+        const v=parseJSON(await plan([{role:'system',content:"Tu es la vérificatrice de l'équipe d'agents de Nova. Tu compares une réponse aux notes vérifiées (résultats réels des outils). Réponds UNIQUEMENT en JSON : {\"ok\": true ou false, \"probleme\": \"l'erreur précise, ou vide\"}. ok=false seulement si la réponse contredit les notes, se trompe dans un nombre ou un calcul, ou oublie de répondre à la question."},{role:'user',content:`Question : ${(u.shown||u.content).slice(0,600)}\n\nNotes vérifiées :\n${notes.slice(0,2500)}\n\nRéponse à vérifier :\n${out.slice(0,2000)}`}]));
+        if(v&&v.ok===false&&String(v.probleme||'').trim()){
+          vstep.what='Erreur trouvée : '+String(v.probleme).slice(0,160);const pre2=stepsHtml([...steps,vstep]);
+          const fx=await gen([{role:'system',content:system(src,notes)},{role:'user',content:u.content},{role:'assistant',content:out},{role:'user',content:'Une vérificatrice a trouvé ce problème dans ta réponse : '+String(v.probleme).slice(0,400)+'\nCorrige-le en t\'appuyant sur les notes. Écris uniquement la réponse finale corrigée.'}],b,false,1100,pre2);
+          if(fx.ans){out=fx.ans;vstep.what+=' → corrigée';tags.push('Vérifiée et corrigée')}
+        }else if(v){vstep.what='Réponse conforme aux résultats des outils.';tags.push('Vérifiée')}
+        else vstep.what='Vérification impossible (format).';
+      }catch(e){console.warn('Vérification impossible',e);vstep.what='Vérification impossible.'}
+      steps=[...steps,vstep];pre=stepsHtml(steps);
+    }
     /* 3. Relecture critique (mode Expert) */
     if(expert&&out&&!stopFlag){
       st.textContent='Relecture…';b.insertAdjacentHTML('beforeend','<p class="think">Relecture et correction…</p>');
@@ -545,7 +612,7 @@ if(SR){
 /* ============ Mises à jour automatiques ============
    Version en ligne (GitHub Pages) : Nova vérifie version.json et se recharge quand une version plus récente est publiée.
    Copie locale du fichier : si SITE est renseigné, Nova signale qu'une version plus récente est en ligne. */
-const VERSION='4.1';
+const VERSION='4.2';
 const SITE='';
 function newer(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
 async function checkUpdate(){
