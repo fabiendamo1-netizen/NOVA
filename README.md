@@ -20,3 +20,11 @@ Ouvrir `index.html` (ou l'adresse GitHub Pages du dépôt) dans Chrome ou Edge r
 1. Modifier `index.html` et augmenter `VERSION` dans le script.
 2. Mettre le même numéro dans `version.json`, avec une courte note.
 3. Pousser sur `main` : GitHub Pages publie, et les pages ouvertes proposent la mise à jour.
+
+## Nova Entrepreneur
+Le dossier `entrepreneur/` contient une application séparée, à vendre : calcul de prix, devis, factures, textes, plan d'affaires et assistant.
+- `index.html` : site de vente
+- `app.html` : application
+- `licences.html` : page du vendeur pour créer les licences
+- `config.js` : prix, lien de paiement et mentions légales
+- `VENDRE.md` : guide pour ouvrir la vente

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nova Entrepreneur : prix, devis et factures</title>
+<meta name="description" content="Calculez votre prix, faites vos devis et vos factures, écrivez vos textes et votre plan d'affaires. Sans abonnement, vos données restent sur votre appareil.">
+<style>
+@font-face{font-family:Sofia;src:url(polices/sofia.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Instrument;src:url(polices/instrument.woff2) format('woff2');font-weight:400 700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#120d0b,#fbf3ef);--mute:light-dark(#5d534e,#b9aba4);--line:light-dark(#dcd5d1,#3a2f2a);--acc:#ff4a1c;--noir:#120d0b;--t:Sofia,'Arial Narrow',sans-serif}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Instrument,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}h1,h2,h3{font-family:var(--t);font-weight:800;margin:0;text-wrap:balance}
+h1{font-size:clamp(46px,6.2vw,88px);line-height:.95;letter-spacing:-.015em}
+h2{font-size:clamp(36px,4.4vw,58px);line-height:1;margin-bottom:18px}h3{font-size:27px;line-height:1.1;margin-bottom:6px}
+p{margin:0 0 14px;max-width:60ch}
+.band{padding:clamp(48px,7vw,104px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+header{display:flex;gap:8px 24px;align-items:center;padding:16px max(5vw,16px);flex-wrap:wrap}
+header b{font:800 25px/1 var(--t);margin-right:auto}header a{font-weight:600;text-decoration:none;padding:10px 0}header a:hover{text-decoration:underline}
+.b{display:inline-block;font-weight:600;font-size:18px;background:var(--acc);color:var(--noir);text-decoration:none;padding:15px 24px;border-radius:8px}
+.b:hover{outline:2px solid var(--ink);outline-offset:2px}.b.n{background:var(--noir);color:#fff}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:min(700px,86vh)}
+.hero>div{padding:clamp(28px,4vw,60px) max(5vw,16px);display:flex;flex-direction:column;justify-content:center}
+.hero .txt p{font-size:20px;margin:22px 0 28px;max-width:44ch}.hero small{color:var(--mute);font-size:15px;margin-top:14px}
+.calc{background:var(--acc);color:var(--noir);--ink:#120d0b}
+.calc .q{font-weight:600;font-size:19px;display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}.calc .q output{font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:#120d0b;margin:0 0 14px;cursor:pointer}
+.big{font:800 clamp(82px,12vw,168px)/.85 var(--t);letter-spacing:-.02em;margin:10px 0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cut{display:flex;height:64px;background:#fff;margin:20px 0 10px}.cut i{display:block;transition:width .2s}
+.leg{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;font-weight:600}.leg i{display:inline-block;width:13px;height:13px;margin-right:7px}
+.doc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,5vw,80px);align-items:center}
+.paper{background:#fff;color:#120d0b;border:1px solid #dcd5d1;box-shadow:0 18px 50px #0003;padding:clamp(18px,3vw,40px);font-size:14px;line-height:1.45}
+.paper .h{display:flex;justify-content:space-between;gap:16px;margin-bottom:24px}.paper .h div:last-child{text-align:right}.paper .t{font:800 34px/1 var(--t)}
+.paper table{width:100%;border-collapse:collapse}.paper td,.paper th{padding:8px 0 8px 8px;text-align:right;border-bottom:1px solid #dcd5d1}.paper td:first-child,.paper th:first-child{text-align:left;padding-left:0}.paper th{border-bottom:2px solid}
+.paper .f{font:800 24px/1 var(--t);text-align:right;margin:18px 0;max-width:none}.paper small{color:#5d534e}
+.outils{background:var(--noir);color:#fbf3ef}.outils .l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px clamp(28px,5vw,80px);margin-top:36px}.outils .l p{color:#cfc1ba;margin:0}
+.offre{display:grid;grid-template-columns:1fr 1.25fr}
+.offre>div{padding:clamp(24px,4vw,52px)}.offre .g{border:1px solid var(--line)}.offre .pr{background:var(--acc);color:var(--noir)}
+.offre .m{font:800 clamp(64px,8vw,108px)/.9 var(--t);margin:6px 0 12px}.offre ul{padding-left:20px;margin:0 0 24px}.offre li{margin:7px 0}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-child{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:600;font-size:19px;padding:13px 0}
+footer{background:var(--noir);color:#cfc1ba;font-size:15px}footer h2{font-size:29px;color:#fff}footer .c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}footer .c div{overflow-wrap:anywhere}
+.ferme{background:#fff;color:#120d0b;padding:14px 16px;border-radius:8px;font-weight:600;max-width:none}
+[hidden]{display:none!important}
+@media(max-width:900px){.hero,.doc{grid-template-columns:minmax(0,1fr)}.hero{min-height:0}}
+@media(max-width:680px){.offre,.outils .l,footer .c{grid-template-columns:minmax(0,1fr)}header a.s{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cut i{transition:none}}
+</style>
+</head>
+<body>
+<header><b>Nova Entrepreneur</b><a class="s" href="#outils">Outils</a><a class="s" href="#tarif">Tarif</a><a class="s" href="#questions">Questions</a><a href="app.html">Ouvrir l'application</a></header>
+<main>
+<section class="hero">
+  <div class="txt"><h1>Fixez le bon prix. Envoyez le devis.</h1><p>Votre tarif, vos devis, vos factures et votre plan d'affaires dans une seule application. Vous payez une fois, ou rien.</p><div><a class="b" href="app.html">Essayer gratuitement</a></div><small>Sans compte à créer. Vos données restent sur votre appareil.</small></div>
+  <div class="calc">
+    <label class="q" for="net">Je veux gagner par mois <output id="onet"></output></label><input type="range" id="net" min="500" max="6000" step="100" value="2000">
+    <label class="q" for="jours">Jours facturés par mois <output id="ojours"></output></label><input type="range" id="jours" min="2" max="22" value="12">
+    <div class="big" id="tarif-jour" aria-live="polite">243 €</div><p style="font-weight:600;margin:0">à demander par jour de travail</p>
+    <div class="cut" aria-hidden="true"><i id="a" style="background:#120d0b"></i><i id="b" style="background:#8a2408"></i><i id="c" style="background:#ffc2b0"></i></div>
+    <div class="leg"><span><i style="background:#120d0b"></i>Pour vous, avant impôt</span><span><i style="background:#8a2408"></i>300 € de frais par mois</span><span><i style="background:#ffc2b0"></i>Cotisations, 21,2 %</span></div>
+  </div>
+</section>
+<section class="band"><div class="in doc">
+  <div><h2>Un devis propre en deux minutes</h2><p>Remplissez le client et les lignes : la feuille se met à jour sous vos yeux. Les totaux, la TVA et la numérotation sont automatiques.</p><p>L'application signale ce qui manque avant de valider. Le devis accepté devient une facture en un clic, et une erreur se corrige avec un avoir.</p><p><a href="app.html#docs">Faire un devis</a></p></div>
+  <div class="paper"><div class="h"><div><b>Atelier Morel EI</b><br>12 rue des Lilas, 69003 Lyon</div><div><div class="t">Devis</div><b>D-2027-004</b></div></div><p><small>Client</small><br><b>Restaurant Le Passage</b></p><table><tr><th>Description</th><th>Qté</th><th>Total</th></tr><tr><td>Création du site, 5 pages</td><td>4</td><td>972 €</td></tr><tr><td>Photos des plats</td><td>1</td><td>243 €</td></tr></table><p class="f">Total 1 215 €</p><small>TVA non applicable, art. 293 B du CGI. Exemple fictif.</small></div>
+</div></section>
+<section class="band outils" id="outils"><div class="in"><h2>Ce que vous pouvez faire</h2><div class="l">
+  <div><h3>Calculer votre prix</h3><p>Pour un service ou un produit, avec vos cotisations, vos frais et votre marge. Vous voyez où part chaque euro.</p></div>
+  <div><h3>Faire devis, factures et avoirs</h3><p>Pour les professionnels et les particuliers, avec ou sans TVA. Vous les enregistrez en PDF.</p></div>
+  <div><h3>Écrire vos textes</h3><p>E-mails de prospection, publications, relances de devis et de factures, demandes d'avis.</p></div>
+  <div><h3>Préparer votre plan d'affaires</h3><p>Huit questions guidées et douze mois de prévisions, pour savoir si votre projet tient debout.</p></div>
+  <div><h3>Demander à l'assistant</h3><p>Une IA qui tourne sur votre ordinateur, sans envoyer vos questions sur Internet. Elle demande un ordinateur récent et de 2 à 5 Go d'espace.</p></div>
+  <div><h3>Garder vos données chez vous</h3><p>Rien n'est envoyé : tout est dans votre navigateur. Vous téléchargez une sauvegarde quand vous voulez.</p></div>
+</div></div></section>
+<section class="band" id="tarif"><div class="in"><h2>Un seul paiement, pas d'abonnement</h2><div class="offre">
+  <div class="g"><h3>Gratuit</h3><div class="m">0 €</div><ul><li>Tous les outils</li><li>3 devis ou factures numérotés</li><li>Sauvegarde de vos données</li></ul><a class="b n" href="app.html">Commencer</a></div>
+  <div class="pr"><h3>Pro</h3><div class="m"><span data-c="prix">39</span> €</div><ul><li>Devis et factures illimités</li><li>Votre logo sur les documents</li><li>Licence à vie pour cette application</li></ul>
+  <div id="achat" hidden><a class="b n" id="acheter" rel="noopener">Acheter la licence</a><p style="margin:16px 0 0">Vous recevez votre licence par e-mail, sous <span data-c="delaiEnvoi">48 heures</span> au plus.</p></div><p class="ferme" id="ferme">La vente ouvre bientôt. La version gratuite est déjà disponible.</p></div>
+</div></div></section>
+<section class="band" id="questions" style="padding-top:0"><div class="in"><h2>Questions fréquentes</h2>
+  <details><summary>Est-ce une plateforme agréée pour la facture électronique ?</summary><p>Non. L'application crée des factures en PDF. En France, les petites entreprises devront émettre leurs factures entre professionnels par une plateforme agréée à partir du 1er septembre 2027. Il vous faudra alors une telle plateforme pour ces factures. Les devis, le calcul de prix, les textes et le plan d'affaires ne sont pas concernés.</p></details>
+  <details><summary>Que se passe-t-il si je change d'ordinateur ?</summary><p>Téléchargez une sauvegarde dans Réglages, puis restaurez-la sur le nouvel ordinateur. Votre licence est comprise dedans. Sans sauvegarde, les données d'un navigateur effacé sont perdues.</p></details>
+  <details><summary>Est-ce que ça marche sur téléphone ?</summary><p>Oui, sauf l'assistant, qui demande un ordinateur récent avec Chrome ou Edge.</p></details>
+  <details><summary>Est-ce que ça remplace un comptable ?</summary><p>Non. L'application vous aide à préparer vos chiffres et vos documents. Pour vos impôts, votre statut ou un contrat, demandez à un professionnel.</p></details>
+  <details><summary>Puis-je être remboursé ?</summary><p>Oui. Un particulier a quatorze jours après l'achat pour changer d'avis, sans donner de raison. Écrivez à l'adresse indiquée en bas de page.</p></details>
+</div></section>
+</main>
+<footer class="band"><div class="in c">
+  <div><h2>Mentions légales</h2><p id="ml">Le vendeur sera indiqué ici à l'ouverture de la vente.</p></div>
+  <div><h2>Conditions de vente</h2><p>La licence Pro coûte <span data-c="prix">39</span> €, payés une seule fois. Elle est personnelle et sans limite de durée. Elle est envoyée par e-mail sous <span data-c="delaiEnvoi">48 heures</span>.</p><p>Un particulier peut se rétracter pendant quatorze jours en écrivant au vendeur, et il est remboursé par le même moyen de paiement. La garantie légale de conformité s'applique.</p></div>
+  <div><h2>Données personnelles</h2><p>L'application n'envoie pas vos données : elles restent dans votre navigateur. Le site n'utilise ni mesure d'audience ni publicité.</p><p>Si vous achetez, le vendeur garde votre e-mail pour envoyer la licence et tenir sa comptabilité. Vous pouvez demander à le consulter ou le corriger.</p></div>
+</div></footer>
+<script src="config.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),C=window.NE,n=x=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(x);
+const calc=()=>{const v=+$('net').value,j=+$('jours').value,ca=(v+300)/(1-.212);$('onet').textContent=n(v)+' €';$('ojours').textContent=j;$('tarif-jour').textContent=n(ca/j)+' €';$('a').style.width=v/ca*100+'%';$('b').style.width=300/ca*100+'%';$('c').style.width='21.2%'};
+$('net').oninput=$('jours').oninput=calc;calc();
+document.querySelectorAll('[data-c]').forEach(e=>e.textContent=C[e.dataset.c]);
+if(C.ouvert()){const v=C.vendeur;$('achat').hidden=false;$('ferme').hidden=true;$('acheter').href=C.lienPaiement;$('ml').style.whiteSpace='pre-line';$('ml').textContent=`Éditeur et vendeur : ${v.nom}\n${v.adresse}\nSIRET : ${v.siret}\nContact : ${v.email}\nMédiateur : ${v.mediateur}\nHébergeur : ${C.hebergeur}`}
+}
+</script>
+</body>
+</html>

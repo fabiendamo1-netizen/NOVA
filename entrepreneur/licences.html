@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Créer les licences</title>
+<style>
+:root{color-scheme:light dark}*{box-sizing:border-box}body{font:17px/1.55 system-ui,sans-serif;max-width:680px;margin:0 auto;padding:28px 16px 80px}
+h1{line-height:1.1}h2{margin-top:38px}input,textarea,button{font:inherit;width:100%;padding:11px;margin:6px 0 12px;min-height:44px}textarea{min-height:100px;font-family:ui-monospace,monospace;font-size:14px}button{background:#ff4a1c;color:#120d0b;border:0;border-radius:8px;font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Créer les licences</h1>
+<p>Cette page est pour le vendeur. Elle fonctionne sur votre ordinateur et n'envoie rien.</p>
+<h2>Une seule fois : créer votre clé</h2>
+<p>Le bouton télécharge votre <b>clé secrète</b>. Gardez deux copies de ce fichier, ne l'envoyez à personne et ne le mettez jamais sur GitHub : celui qui l'a peut créer des licences gratuites. Si vous la perdez, il faudra une nouvelle clé et les anciennes licences ne marcheront plus.</p>
+<button id="creer">Créer ma clé secrète</button>
+<label for="pub">Clé publique, à copier dans <b>config.js</b> à la ligne « clePublique »</label><textarea id="pub" readonly></textarea>
+<h2>À chaque vente : créer une licence</h2>
+<label for="cle">Votre fichier de clé secrète</label><input type="file" id="cle" accept=".json">
+<label for="mail">E-mail du client</label><input type="email" id="mail" placeholder="client@exemple.fr">
+<button id="faire">Créer la licence</button>
+<label for="lic">Licence à envoyer au client</label><textarea id="lic" readonly></textarea>
+<p id="msg" role="status"></p>
+<script src="config.js"></script><script src="licence.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),dit=t=>$('msg').textContent=t;let jwk=null;
+$('creer').onclick=async()=>{
+  if(window.NE.clePublique&&!confirm('Une clé publique est déjà dans config.js. Une nouvelle clé rendra les anciennes licences inutilisables. Continuer ?'))return;
+  const k=await Licence.creerCles(),a=document.createElement('a');jwk=k.secrete;$('pub').value=k.publique;
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(k.secrete)],{type:'application/json'}));a.download='CLE-SECRETE-nova-entrepreneur.json';a.click();dit('Clé créée. Vérifiez que le fichier est bien téléchargé.');
+};
+$('cle').onchange=async e=>{try{jwk=JSON.parse(await e.target.files[0].text());$('pub').value=Licence.publiqueDe(jwk);dit('Clé chargée.')}catch(x){jwk=null;dit("Ce fichier n'est pas une clé secrète.")}};
+$('faire').onclick=async()=>{
+  const m=$('mail').value.trim();$('lic').value='';if(!jwk)return dit("Choisissez d'abord votre fichier de clé secrète.");if(!/^\S+@\S+\.\S+$/.test(m))return dit("L'e-mail du client n'est pas valide.");
+  $('lic').value=await Licence.signer(jwk,m,new Date().toISOString().slice(0,10));
+  dit(window.NE.clePublique===Licence.publiqueDe(jwk)?"Licence créée. Le client la colle dans Réglages.":"Attention : config.js ne contient pas la clé publique qui correspond. Cette licence ne marchera pas tant que ce n'est pas corrigé.");
+};
+}
+</script>
+</body>
+</html>
