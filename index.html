@@ -118,6 +118,27 @@ textarea:disabled{opacity:.6}
 .send:disabled{opacity:.45;cursor:default}
 .send.stop{background:var(--ink);color:var(--bg)}
 .ic svg{width:20px;height:20px}
+/* Tableau de bord Budget */
+.bd{text-align:left}
+.bd h3{font:700 17px/1.3 Sora,sans-serif;margin:18px 0 8px}
+.bd label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.bd input[type=text]{font:16px/1.45 Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+.bd-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px}
+.bd-ch{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:8px}
+.bd-ch li{display:grid;grid-template-columns:1fr 104px auto;gap:8px;align-items:center}
+.bd-box{border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:var(--panel);margin-top:8px}
+.bd-lbl{font-size:14px;color:var(--mute)}
+.bd-big{font:700 30px/1.2 Sora,sans-serif;margin:4px 0 6px;letter-spacing:-.01em}
+.bd-big.pos{color:var(--ok)}.bd-big.neg{color:var(--acc)}
+.bd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:10px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.bd-grid span{display:block;font-size:14px;color:var(--mute)}.bd-grid b{font-size:17px}
+.bd-rows{margin-top:6px}
+.bd-rows div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.bd-rows div:last-child{border-bottom:0}
+.bd-rows .tot{font-weight:700}
+.bd-box input[type=range]{width:100%;accent-color:var(--acc);margin:10px 0}
+.bd-note{font-size:13px;color:var(--mute)}
+.bd-advice{font-size:15px;margin-top:12px}
 @media(max-width:520px){h1{font-size:22px}.orb{width:40px;height:40px}}
 </style>
 </head>
@@ -128,7 +149,7 @@ textarea:disabled{opacity:.6}
       <div class="orb" id="orb" aria-hidden="true"></div>
       <div><h1>Nova <span class="tag" id="xtag" hidden>Expert</span></h1><div class="st" id="st">IA locale, sur ton appareil</div></div>
     </div>
-    <span><button class="ghost" id="brain" type="button">Cerveau</button> <button class="ghost" id="kb" type="button">Connaissances</button> <button class="ghost" id="reset" type="button">Nouvelle discussion</button></span>
+    <span><button class="ghost" id="brain" type="button">Cerveau</button> <button class="ghost" id="bud" type="button">Budget</button> <button class="ghost" id="kb" type="button">Connaissances</button> <button class="ghost" id="reset" type="button">Nouvelle discussion</button></span>
   </header>
   <div class="bar pad">
     <div class="chips" id="chips" role="group" aria-label="Personnalité"></div>
@@ -504,6 +525,85 @@ function brainPanel(msg){
   log.scrollTop=0;
 }
 
+/* ============ Budget : tableau de bord de ton argent ============
+   Tu saisis ton salaire, tes aides et tes charges fixes. Nova calcule ce qui reste,
+   une projection sur 12 mois et un simulateur d'épargne. Tout reste sur ton appareil. */
+let budget=ls.get('nova-budget',{})||{};
+budget={salaire:Math.max(0,+budget.salaire||0),aides:Math.max(0,+budget.aides||0),
+  charges:(Array.isArray(budget.charges)?budget.charges:[]).filter(c=>c&&typeof c.n==='string').map(c=>({n:c.n.slice(0,40),m:Math.max(0,+c.m||0)})),
+  epargne:Math.max(0,+budget.epargne||0),duree:[3,6,9,12].includes(+budget.duree)?+budget.duree:12};
+const saveBudget=()=>ls.set('nova-budget',budget);
+/* « 1 369,50 » ou « 1369.5 » -> nombre (0 si vide ou invalide) */
+function montant(s){const n=parseFloat(String(s??'').replace(/\s/g,'').replace(',','.'));return Number.isFinite(n)&&n>0?n:0}
+const bdVal=n=>n?String(n).replace('.',','):'';
+const eur=(n,d=2)=>n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d})+' €';
+const moins=(n,d=2)=>n?'-'+eur(n,d):eur(0,d);
+const moisLabel=d=>d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+/* Calculs : revenus, charges, reste par mois et sur 12 mois */
+function budgetCalc(b){
+  const revenus=b.salaire+b.aides,charges=b.charges.reduce((s,c)=>s+c.m,0),reste=revenus-charges;
+  return{revenus,charges,reste,annuel:{salaires:b.salaire*12,aides:b.aides*12,charges:charges*12,dispo:reste*12}};
+}
+/* Simulateur : mettre « epargne » € de côté pendant « mois » mois, sans jamais dépasser ce qui reste */
+function epargneCalc(reste,epargne,mois){const e=Math.min(Math.max(0,epargne),Math.max(0,reste));return{e,cumul:e*mois,restant:reste-e}}
+function bdAdvice(c){
+  if(c.revenus<=0)return 'Saisis ton salaire pour recevoir un conseil d\'épargne.';
+  if(c.reste<=0)return '<b>Attention :</b> tes charges dépassent tes revenus. Regarde d\'abord tes charges avant d\'épargner.';
+  const conseil=Math.floor(c.revenus*0.1/10)*10;
+  if(conseil<=0)return 'Saisis ton salaire pour recevoir un conseil d\'épargne.';
+  return conseil>c.reste
+    ?`<b>Mon conseil :</b> pour l'instant, il ne te reste que ${eur(c.reste,0)} par mois. Essaie de réduire une charge pour viser ${eur(conseil,0)}.`
+    :`<b>Mon conseil :</b> vise ${eur(conseil,0)} d'épargne par mois, environ 10 % de tes revenus.`;
+}
+function bdSumHtml(){
+  const c=budgetCalc(budget),a=c.annuel,now=new Date(),fin=new Date(now.getFullYear(),now.getMonth()+11,1);
+  const row=(l,v,tot)=>`<div${tot?' class="tot"':''}><span>${l}</span><b>${v}</b></div>`;
+  return `<div class="bd-box"><div class="bd-lbl">Reste disponible par mois</div>
+  <div class="bd-big ${c.reste<0?'neg':'pos'}">${eur(c.reste)}</div>
+  <div class="bd-grid"><div><span>Salaire</span><b>${eur(budget.salaire)}</b></div><div><span>Aides</span><b>${eur(budget.aides)}</b></div><div><span>Total revenus</span><b>${eur(c.revenus)}</b></div><div><span>Total charges</span><b>${eur(c.charges)}</b></div></div></div>
+  <h3>Répartition mensuelle</h3>
+  <div class="bd-rows">${budget.charges.map(x=>row(esc(x.n||'Sans nom'),moins(x.m))).join('')}${row('Reste',eur(c.reste),true)}</div>
+  <h3>Projection sur 12 mois</h3>
+  <div class="bd-box"><div class="bd-lbl">Du ${moisLabel(now)} au ${moisLabel(fin)}</div>
+  <div class="bd-big ${a.dispo<0?'neg':'pos'}">${eur(a.dispo,0)}</div>
+  <div class="bd-lbl">Reste cumulé si tu ne dépenses pas cet argent.</div>
+  <div class="bd-rows">${row('Salaires',eur(a.salaires,0))}${row('Aides',eur(a.aides,0))}${row('Charges',moins(a.charges,0))}${row('Disponible',eur(a.dispo,0),true)}</div></div>
+  <p class="bd-note">Cette projection suppose que tes revenus et tes charges ne changent pas.</p>`;
+}
+function bdSimHtml(){
+  const c=budgetCalc(budget),s=epargneCalc(c.reste,budget.epargne,budget.duree),max=Math.max(0,Math.floor(c.reste/10)*10);
+  return `<h3>Simulateur d'épargne</h3>
+  <p>Tu peux modifier le montant que tu souhaites mettre de côté chaque mois.</p>
+  <div class="bd-box"><div class="bd-lbl">Épargne mensuelle</div>
+  <div class="bd-big pos" id="bdev">${eur(s.e,0)}</div>
+  <input type="range" id="bdslide" min="0" max="${max}" step="10" value="${s.e}" aria-label="Épargne mensuelle"${max?'':' disabled'}>
+  <div class="bd-lbl">Durée</div>
+  <div class="chips" role="group" aria-label="Durée">${[3,6,9,12].map(d=>`<button type="button" class="chip" data-bdur="${d}" aria-pressed="${d===budget.duree}">${d} mois</button>`).join('')}</div>
+  <div class="bd-lbl" style="margin-top:12px">Épargne cumulée estimée</div>
+  <div class="bd-big pos" id="bdcum">${eur(s.cumul,0)}</div>
+  <div class="bd-lbl" id="bdrest">Reste mensuel pour tes autres dépenses : ${eur(s.restant,0)}</div></div>
+  <p class="bd-advice" id="bdadv">${bdAdvice(c)}</p>`;
+}
+/* Mise à jour des chiffres sans recréer le curseur (le glissement reste fluide) */
+function bdSimOut(){const c=budgetCalc(budget),s=epargneCalc(c.reste,budget.epargne,budget.duree);$('bdev').textContent=eur(s.e,0);$('bdcum').textContent=eur(s.cumul,0);$('bdrest').textContent='Reste mensuel pour tes autres dépenses : '+eur(s.restant,0);$('bdadv').innerHTML=bdAdvice(c)}
+function bdUpdate(){$('bdsum').innerHTML=bdSumHtml();$('bdsim').innerHTML=bdSimHtml()}
+function bdPanel(msg){
+  log.innerHTML=`<div class="card bd"><h2>Mon budget</h2>
+  <p>Saisis ton salaire, tes aides et tes charges fixes par mois. Nova calcule ce qui te reste, une projection sur 12 mois et un simulateur d'épargne. Tout reste sur ton appareil.</p>
+  ${msg?`<div class="gpu">${esc(msg)}</div>`:''}
+  <div class="bd-form">
+    <label>Salaire net par mois (€)<input type="text" inputmode="decimal" id="bdsal" value="${bdVal(budget.salaire)}" placeholder="ex. 1 400"></label>
+    <label>Aides par mois, ex. CAF (€)<input type="text" inputmode="decimal" id="bdaid" value="${bdVal(budget.aides)}" placeholder="ex. 143"></label>
+  </div>
+  <h3>Charges fixes par mois</h3>
+  <ul class="bd-ch">${budget.charges.map((x,i)=>`<li><input type="text" data-bdn="${i}" value="${esc(x.n)}" placeholder="Nom" aria-label="Nom de la charge"><input type="text" inputmode="decimal" data-bdm="${i}" value="${bdVal(x.m)}" placeholder="€" aria-label="Montant par mois"><button class="act" type="button" data-bddel="${i}">Supprimer</button></li>`).join('')}</ul>
+  <div class="kbrow"><button class="act" type="button" data-bdadd>+ Ajouter une charge</button></div>
+  <div id="bdsum"></div><div id="bdsim"></div>
+  <div class="kbrow" style="margin-top:14px"><button class="act" type="button" data-kbclose>Revenir à la discussion</button></div></div>`;
+  bdUpdate();
+  log.scrollTop=0;
+}
+
 /* Recherche Wikipédia (RAG) : le modèle reformule la question en mots-clés, on récupère les résumés des articles */
 const fresh=t=>/(aujourd'hui|actuel|actuellement|en ce moment|dernier|derni[eè]re|r[ée]cent|nouveau|nouvelle|cette semaine|ce mois|cette ann[ée]e|20[2-9]\d|prix|co[uû]te|m[ée]t[ée]o|score|r[ée]sultat|match|sortie|actualit|news|bourse|classement)/i.test(t);
 const needsFacts=t=>mode!=='crea'&&mode!=='code'&&t.length>8&&!/^(retiens|oublie|merci|salut|bonjour|coucou|ok|d'accord|apprends)/i.test(t)&&(fresh(t)||/\?|^(qui|que|quoi|quel|quelle|quels|quelles|quand|où|ou|comment|pourquoi|combien|explique|c'est quoi|qu'est|parle|raconte-moi l'histoire|définis|donne)/i.test(t.trim()));
@@ -849,6 +949,9 @@ log.onclick=e=>{
   if(e.target.closest('[data-autol]')){autoLearn=!autoLearn;ls.set('nova-autolearn',autoLearn);brainPanel(autoLearn?'Apprentissage automatique activé.':'Apprentissage automatique désactivé.');return}
   if(e.target.closest('[data-kbopen]')){kbPanel();return}
   if(e.target.closest('[data-kbclose]')){engine?home():setup();return}
+  if(e.target.closest('[data-bdadd]')){budget.charges.push({n:'',m:0});saveBudget();bdPanel();return}
+  const bdd=e.target.closest('[data-bddel]');if(bdd){budget.charges.splice(+bdd.dataset.bddel,1);saveBudget();bdPanel();return}
+  const bdu=e.target.closest('[data-bdur]');if(bdu){budget.duree=+bdu.dataset.bdur;saveBudget();bdUpdate();return}
   const kd=e.target.closest('[data-kbdel]');if(kd){kb=kb.filter(d=>d.id!==kd.dataset.kbdel);kbSave();kbPanel('Connaissance oubliée.');return}
   if(e.target.closest('[data-kbexp]')){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'nova-kb',version:1,items:kb.map(({title,text})=>({title,text}))},null,1)],{type:'application/json'}));a.download='nova-connaissances.json';document.body.append(a);a.click();a.remove();return}
   if(e.target.closest('[data-clear]')){mem=[];ls.set('nova-mem',mem);home();return}
@@ -860,9 +963,16 @@ log.onclick=e=>{
 $('kb').onclick=()=>{if(!busy)kbPanel()};
 log.addEventListener('submit',e=>{if(e.target.id!=='kbform')return;e.preventDefault();try{const t=kbAdd($('kbt').value,$('kbx').value);kbPanel('Appris : « '+t+' ».')}catch(err){kbPanel(err.message)}});
 log.addEventListener('change',e=>{if(e.target.id==='kbf'&&e.target.files.length)kbFiles([...e.target.files])});
+log.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='bdsal'||t.id==='bdaid'){budget[t.id==='bdsal'?'salaire':'aides']=montant(t.value);saveBudget();bdUpdate();return}
+  if(t.dataset.bdn!==undefined){budget.charges[+t.dataset.bdn].n=t.value.slice(0,40);saveBudget();bdUpdate();return}
+  if(t.dataset.bdm!==undefined){budget.charges[+t.dataset.bdm].m=montant(t.value);saveBudget();bdUpdate();return}
+  if(t.id==='bdslide'){budget.epargne=+t.value;saveBudget();bdSimOut()}
+});
 if(kb.length)$('kb').textContent='Connaissances ('+kb.length+')';
 $('reset').onclick=()=>{stopFlag=true;const old=turns.slice();turns=[];saveTurns();if(engine&&old.length>=2){const prev=bg||Promise.resolve();bg=prev.catch(()=>{}).then(()=>remember(old))}engine?home():setup()};
 $('brain').onclick=()=>{if(!busy)brainPanel()};
+$('bud').onclick=()=>{if(!busy)bdPanel()};
 $('f').onsubmit=e=>{e.preventDefault();busy?(stopFlag=true):ask(q.value)};
 q.oninput=fit;
 q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!busy)ask(q.value)}};
@@ -883,7 +993,7 @@ if(SR){
 /* ============ Mises à jour automatiques ============
    Version en ligne (GitHub Pages) : Nova vérifie version.json et se recharge quand une version plus récente est publiée.
    Copie locale du fichier : si SITE est renseigné, Nova signale qu'une version plus récente est en ligne. */
-const VERSION='5.1';
+const VERSION='5.2';
 const SITE='';
 function newer(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
 async function checkUpdate(){
