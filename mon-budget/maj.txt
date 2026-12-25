@@ -1,0 +1,109 @@
+4
+8b04b1902a13f4d8c5a226f0db5742357384c4802be5471c024939ffda0dadbc9ef87bee3f70c091fc2209995a3ce81e4fb0fe1d20a3bd2083df697e3bf6622d5dae007b5421c043472ecfbfdc56e4cdca6332ab2a0426dad3d71499605d3725307d63fe2ba7cc1a5be4cdf67558e0e056bfaca2331ec1b7e582a48aa0998ccdde2f0ad28d09ebcc1bfbbe90459d9c3b118356c8502c0cf6e601aef06475035bf69f4cdf4d67592f3cf37e41521dde1d2f4c9a22c842842bdcfef8b658ffcd4f2a4d8968f0e8773e9dace0663dd3aca8b3efc3fceea87ed6824d81e6e875578f9a289dd51507839aa3295147fcfbad80471679c54bf63ec0c8ebeffa26818c2c148f980c59743633bf274d7bf6166f4ef2e9e7bc573b4a44a3b961089962ec424687bde465a50aa4dc8753ce9293eee996e1542ccdfce236c1b8cda3b6834e9ab458e443c86daac3d8b616e96908b33528c094b227e16b9c9cfcf71e94964f277595bf6448710f2681785c58f94277b148311e4cf27f2e8d8033971477646909
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'"><title>Mon budget simple</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#14241f;--mute:#55675f;--line:#d9e2dd;--soft:#eaf1ed;--ok:#0b6b50;--bad:#b3261e;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1613;--card:#18231f;--ink:#edf4f0;--mute:#a3b5ad;--line:#2b3a34;--soft:#22302b;--ok:#5fd0a5;--bad:#ff8f86;--on:#0e1613}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Roboto,system-ui,sans-serif;padding-bottom:84px}
+main{max-width:640px;margin:auto;padding:14px 14px 20px}
+h1{font-size:24px;margin:4px 2px 12px}h2{font-size:17px;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:10px}
+input[type=text],textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:4px;min-width:0}
+input.err{border-color:var(--bad)}
+textarea{height:110px;font-size:13px}
+button{font:500 15px Roboto,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:48px}
+button.p{background:var(--ok);color:var(--on);border-color:var(--ok)}button.d{color:var(--bad)}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.ch{display:grid;grid-template-columns:1fr 104px 48px;gap:8px;margin-bottom:8px}.ch input{margin:0}.ch button{padding:0}
+.big{font-size:36px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}.pos{color:var(--ok)}.neg{color:var(--bad)}
+.m{color:var(--mute);font-size:14px;margin:4px 0 0}
+.r{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-top:1px solid var(--line)}.r:first-child{border-top:0}
+.r b{font-variant-numeric:tabular-nums;white-space:nowrap}.r span{overflow-wrap:anywhere;min-width:0}
+label.r{gap:12px;min-height:50px}label.r span{flex:1}input[type=checkbox]{width:24px;height:24px;accent-color:var(--ok)}
+input[type=range]{width:100%;height:40px;accent-color:var(--ok)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 14px}.seg button{padding:8px 2px}[aria-pressed=true]{background:var(--ok);color:var(--on);border-color:var(--ok)}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.nav h1{margin:0;font-size:20px}.nav button{width:52px;font-size:22px;padding:0}
+.bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:var(--ok)}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}
+footer button{border:0;border-radius:0;background:none;color:var(--mute);min-height:60px;padding:0;font-size:14px}footer button[aria-current=page]{color:var(--ok);font-weight:700;box-shadow:inset 0 3px var(--ok)}
+#ban{background:var(--soft);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px}#ban[hidden]{display:none}
+</style></head><body><div id="ban" role="status" hidden><span>Une mise à jour est prête.</span><button class="p" id="appl">Mettre à jour</button></div><main id="app"></main>
+<footer><button data-t="budget">Budget</button><button data-t="epargne">Épargne</button><button data-t="suivi">Suivi</button><button data-t="reglages">Réglages</button></footer>
+<script>
+// À augmenter à chaque mise à jour.
+const NUMERO=4,VERSION="1.3";
+const $=i=>document.getElementById(i),app=$("app"),NB="\u00a0";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+// Montants en centimes. Vide = 0, null = saisie invalide.
+const parse=s=>{s=String(s).replace(/[\s\u00a0\u202f€]/g,"").replace(",",".");if(!s)return 0;return /^\d{1,7}(\.\d{0,2})?$/.test(s)?Math.round(+s*100):null};
+const eur=c=>new Intl.NumberFormat("fr-FR",{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2}).format(c/100)+NB+"€";
+const val=c=>c?String(c/100).replace(".",","):"";
+const neuf=()=>({v:1,sal:0,aid:0,ch:[],ep:0,dur:12,mois:{}});
+const ent=x=>Number.isFinite(+x)&&+x>0?Math.min(Math.round(+x),999999999):0;
+function net(x){if(!x||typeof x!=="object"||x.v!==1)return null;const r=neuf();r.sal=ent(x.sal);r.aid=ent(x.aid);r.ep=ent(x.ep);r.dur=[3,6,9,12].includes(x.dur)?x.dur:12;
+ r.ch=(Array.isArray(x.ch)?x.ch:[]).slice(0,60).map((c,i)=>({id:String(c&&c.id||"c"+i).slice(0,30),n:String(c&&c.n||"").slice(0,40),m:ent(c&&c.m)}));
+ for(const k in (x.mois||{}))if(/^\d{4}-\d\d$/.test(k)){const o=x.mois[k]||{};r.mois[k]={e:ent(o.e),p:(Array.isArray(o.p)?o.p:[]).map(String)}}
+ return r}
+const S=window.Stockage||{lire:()=>{try{return localStorage.b||""}catch(e){return""}},ecrire:t=>{try{localStorage.b=t}catch(e){}},copier:()=>{},pret(){},chercher(){},appliquer(){}};
+let D;try{D=net(JSON.parse(S.lire()))}catch(e){}D=D||neuf();
+const sauve=()=>S.ecrire(JSON.stringify(D));
+let tab="budget",now=new Date(),cur=new Date(now.getFullYear(),now.getMonth(),1),zero=false,msg="";
+const cle=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+const M=k=>D.mois[k]||(D.mois[k]={e:0,p:[]});
+const C=()=>{const rev=D.sal+D.aid,ch=D.ch.reduce((s,c)=>s+c.m,0);const reste=rev-ch,ep=Math.min(D.ep,Math.max(0,reste));return{rev,ch,reste,ep,fin:reste-ep}};
+const moins=c=>c?"−"+NB+eur(c):eur(0);
+const detail=(c,e,l)=>row("Revenus",eur(c.rev))+row("Charges",moins(c.ch))+row("Reste après charges",eur(c.reste))+row(l,moins(e));
+const row=(l,v)=>`<div class="r"><span>${l}</span><b>${v}</b></div>`;
+const bilan=()=>{const c=C();return `<h2>Il te reste par mois</h2><div class="big ${c.fin<0?"neg":"pos"}">${eur(c.fin)}</div>
+<p class="m">${!c.rev?"Entre tes revenus plus bas pour commencer.":c.reste<0?"Tes charges dépassent tes revenus.":c.ep?"Charges et épargne déjà déduites.":"Charges déjà déduites. Choisis ton épargne dans l’onglet Épargne."}</p>
+<div style="margin-top:10px">${detail(c,c.ep,"Épargne")}</div>`};
+const sim=()=>`<h2>Je mets de côté chaque mois</h2><div class="big pos">${eur(C().ep)}</div>`;
+const res=()=>{const c=C();return `<h2>Il te reste après charges et épargne</h2><div class="big pos">${eur(c.fin)}</div><div style="margin:10px 0 18px">${detail(c,c.ep,"Épargne")}</div><h2>Épargne au bout de ${D.dur} mois</h2><div class="big pos">${eur(c.ep*D.dur)}</div>`};
+const moisR=()=>{const c=C(),e=(D.mois[cle(cur)]||{e:0}).e,f=c.reste-e;return `<h2>Il te reste ce mois-ci</h2><div class="big ${f<0?"neg":"pos"}">${eur(f)}</div><p class="m">Toutes tes charges sont déduites, même celles pas encore payées.</p><div style="margin-top:10px">${detail(c,e,"Mis de côté")}</div>`};
+const V={
+budget(){return `<h1>Mon budget</h1><section id="bilan">${bilan()}</section>
+<section><h2>Mes revenus par mois</h2><label class="f">Salaire net<input type="text" inputmode="decimal" id="sal" value="${val(D.sal)}" placeholder="0"></label><label class="f">Aides et autres revenus<input type="text" inputmode="decimal" id="aid" value="${val(D.aid)}" placeholder="0"></label></section>
+<section><h2>Mes charges par mois</h2>${D.ch.map((c,i)=>`<div class="ch"><input type="text" data-n="${i}" maxlength="40" value="${esc(c.n)}" placeholder="Loyer, assurance…" aria-label="Nom de la charge"><input type="text" inputmode="decimal" data-m="${i}" value="${val(c.m)}" placeholder="0" aria-label="Montant en euros"><button class="d" data-x="${i}" aria-label="Supprimer la charge">✕</button></div>`).join("")||'<p class="m">Aucune charge pour l’instant.</p>'}<div class="act"><button id="plus">Ajouter une charge</button></div></section>`},
+epargne(){const r=Math.max(0,C().reste);return `<h1>Mon épargne</h1>${r?`<section><div id="sim">${sim()}</div><input type="range" id="cur" min="0" max="${Math.floor(r/100)}" step="${r>=20000?10:1}" value="${Math.floor(Math.min(D.ep,r)/100)}" aria-label="Épargne par mois"><p class="m">Durée</p><div class="seg">${[3,6,9,12].map(n=>`<button data-dur="${n}" aria-pressed="${n===D.dur}">${n} mois</button>`).join("")}</div><div id="res">${res()}</div></section><p class="m">Simulation sans intérêts, avec des revenus et des charges qui ne changent pas.</p>`:`<section><p style="margin:0">Il faut un reste positif pour simuler ton épargne. Remplis d’abord l’onglet Budget.</p></section>`}`},
+suivi(){const k=cle(cur),m=D.mois[k]||{e:0,p:[]},y=cur.getFullYear(),t=Object.keys(D.mois).filter(x=>x.startsWith(y+"-")).reduce((s,x)=>s+D.mois[x].e,0),pay=D.ch.filter(c=>m.p.includes(c.id)).reduce((s,c)=>s+c.m,0),tot=C().ch;
+const nom=cur.toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+return `<div class="nav"><button data-mv="-1" aria-label="Mois précédent">‹</button><h1>${nom[0].toUpperCase()+nom.slice(1)}</h1><button data-mv="1" aria-label="Mois suivant">›</button></div>
+<section id="mr">${moisR()}</section>
+<section><h2>Charges payées</h2>${D.ch.length?`<p class="m">${eur(pay)} payés sur ${eur(tot)}</p><div class="bar"><i style="width:${tot?Math.round(pay/tot*100):0}%"></i></div>${D.ch.map(c=>`<label class="r"><input type="checkbox" data-p="${esc(c.id)}" ${m.p.includes(c.id)?"checked":""}><span>${esc(c.n||"Sans nom")}</span><b>${eur(c.m)}</b></label>`).join("")}`:'<p class="m">Ajoute tes charges dans l’onglet Budget.</p>'}</section>
+<section><h2>Épargne du mois</h2><label class="f">Ce que j’ai vraiment mis de côté<input type="text" inputmode="decimal" id="reel" value="${val(m.e)}" placeholder="0"></label><div id="an">${row("Prévu par mois",eur(Math.min(D.ep,Math.max(0,C().reste))))}${row("Total épargné en "+y,eur(t))}</div></section>`},
+reglages(){return `<h1>Réglages</h1><section><h2>Sauvegarde</h2><p class="m">Tes chiffres restent sur ce téléphone. Avant d’en changer ou de désinstaller l’appli, copie ta sauvegarde et garde-la dans tes notes.</p><div class="act"><button class="p" id="copie">Copier ma sauvegarde</button></div>
+<label class="f" style="margin-top:16px">Restaurer : colle ta sauvegarde ici<textarea id="colle"></textarea></label><button id="rest">Restaurer</button><p class="m" role="status" id="msg">${msg}</p></section>
+<section><h2>Mises à jour</h2><p class="m" role="status" id="em">${etatMaj}</p><div class="act"><button id="cher">Chercher une mise à jour</button></div></section>
+<section><h2>Repartir de zéro</h2><p class="m">Efface tous les chiffres de l’appli.</p><div class="act">${zero?'<button class="d" id="oui">Oui, tout effacer</button><button id="non">Annuler</button>':'<button class="d" id="raz">Tout effacer</button>'}</div></section>
+<p class="m">Mon budget simple ${VERSION}, par Kreyol Pratik. Sans compte, sans publicité. L’appli marche sans Internet. Elle s’y connecte seulement pour chercher les mises à jour, et tes chiffres ne sont jamais envoyés. Cette appli aide à faire ses comptes et ne donne pas de conseil financier.</p>`}};
+let etatMaj="Tu as la version "+VERSION+".";
+function maj(e){etatMaj={prete:"Une mise à jour est prête.",ajour:"Tu as la dernière version ("+VERSION+").",erreur:"Impossible de vérifier. Regarde ta connexion Internet et réessaie."}[e]||"";if(e==="prete")$("ban").hidden=false;if($("em"))$("em").textContent=etatMaj}
+$("appl").onclick=()=>S.appliquer();
+function dess(haut){app.innerHTML=V[tab]();document.querySelectorAll("footer button").forEach(b=>b.dataset.t===tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));if(haut)scrollTo(0,0)}
+function va(t){tab=t;zero=false;msg="";dess(true)}
+function retour(){if(tab==="budget")return false;va("budget");return true}
+document.querySelector("footer").onclick=e=>{const b=e.target.closest("[data-t]");if(b)va(b.dataset.t)};
+app.addEventListener("input",e=>{const t=e.target,d=t.dataset;
+ if(t.id==="cur"){D.ep=+t.value*100;sauve();$("sim").innerHTML=sim();$("res").innerHTML=res();return}
+ if(d.n!==undefined){D.ch[d.n].n=t.value;sauve();return}
+ if(t.id==="colle"||t.type==="checkbox")return;
+ const v=parse(t.value);t.classList.toggle("err",v===null);if(v===null)return;
+ if(t.id==="sal")D.sal=v;else if(t.id==="aid")D.aid=v;else if(d.m!==undefined)D.ch[d.m].m=v;else if(t.id==="reel"){M(cle(cur)).e=v;const y=cur.getFullYear();$("an").lastElementChild.querySelector("b").textContent=eur(Object.keys(D.mois).filter(x=>x.startsWith(y+"-")).reduce((s,x)=>s+D.mois[x].e,0));$("mr").innerHTML=moisR()}
+ sauve();if($("bilan"))$("bilan").innerHTML=bilan()});
+app.addEventListener("change",e=>{const p=e.target.dataset.p;if(p===undefined)return;const m=M(cle(cur));m.p=m.p.filter(x=>x!==p);if(e.target.checked)m.p.push(p);sauve();dess()});
+app.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(b.id==="plus"){D.ch.push({id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:"",m:0});sauve();dess();const l=app.querySelectorAll("[data-n]");l[l.length-1].focus()}
+ else if(d.x!==undefined){D.ch.splice(+d.x,1);sauve();dess()}
+ else if(d.dur){D.dur=+d.dur;sauve();dess()}
+ else if(d.mv){cur=new Date(cur.getFullYear(),cur.getMonth()+ +d.mv,1);dess()}
+ else if(b.id==="cher"){$("em").textContent=etatMaj="Recherche en cours…";S.chercher()}
+ else if(b.id==="copie"){S.copier(JSON.stringify(D));$("msg").textContent="Sauvegarde copiée. Colle-la dans tes notes."}
+ else if(b.id==="rest"){let n=null;try{n=net(JSON.parse($("colle").value.trim()))}catch(x){}if(n){D=n;sauve();msg="Sauvegarde restaurée.";dess()}else $("msg").textContent="Cette sauvegarde n’est pas lisible. Copie-la en entier et réessaie."}
+ else if(b.id==="raz"){zero=true;dess()}else if(b.id==="non"){zero=false;dess()}
+ else if(b.id==="oui"){D=neuf();sauve();va("budget")}});
+dess();S.pret();S.chercher();
+</script></body></html>
