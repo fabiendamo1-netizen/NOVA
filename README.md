@@ -11,7 +11,6 @@ Ouvrir `index.html` (ou l'adresse GitHub Pages du dépôt) dans Chrome ou Edge r
 - Mode Expert : réflexion puis relecture critique
 - Recherche sur le web (DuckDuckGo, sinon Bing, via r.jina.ai) et Wikipédia avec sources, lecture de pages web,
 - Base de connaissances, apprentissage automatique, souvenirs des discussions, page Cerveau,
-- Tableau de bord Budget : salaire, aides, charges, projection sur 12 mois, simulateur d'épargne,
 - calcul exact, mémoire longue (« retiens que… »)
 - Dictée et lecture à voix haute
 - Rapport de diagnostic si le démarrage échoue
