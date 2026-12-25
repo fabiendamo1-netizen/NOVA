@@ -19,14 +19,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 .wrap{max-width:720px;margin:0 auto;padding:12px 16px 56px}
 h1{font-size:26px;margin:6px 0 0;letter-spacing:-.01em}
 .sub{color:var(--mute);font-size:14px;margin:2px 0 10px}
+.tabs{display:flex;gap:8px;margin:10px 0 14px}
 .status{font-size:13px;color:var(--mute);min-height:20px;margin-bottom:6px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
 h2{font-size:17px;margin:0 0 10px}
 h3{font-size:15px;margin:18px 0 6px;color:var(--mute);font-weight:600}
-label{display:block;font-size:14px;color:var(--mute)}
-input[type=text]{display:block;width:100%;margin-top:4px;font:16px system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
-input:disabled,button:disabled{opacity:.55}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:10px}
+input[type=text],input[type=date],textarea,select{display:block;width:100%;margin-top:4px;font:16px system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+textarea{resize:vertical}
+input:disabled,button:disabled,select:disabled,textarea:disabled{opacity:.55}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+input[type=date]{min-width:0;width:100%;max-width:100%}
+.grid2>label{min-width:0}
 .ch{display:grid;grid-template-columns:1fr 110px 42px;gap:8px;margin-bottom:8px;align-items:center}
 .ch input{margin:0}
 .big{font-size:34px;font-weight:700;letter-spacing:-.01em;margin:2px 0 4px;line-height:1.2}
@@ -39,81 +43,178 @@ input:disabled,button:disabled{opacity:.55}
 .kv div:last-child{border-bottom:0}
 .kv .tot{font-weight:700}
 button{font:500 15px system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:42px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.danger{color:var(--bad)}
 button.del{padding:0;width:42px;color:var(--bad)}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 input[type=range]{width:100%;accent-color:var(--acc);margin:14px 0 4px}
 .advice{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:15px;margin-top:14px}
 .note{font-size:13px;color:var(--mute);margin:12px 0 0}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--ink);margin:4px 0 0}
+.check input{margin-top:5px;width:18px;height:18px}
+.fhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.fhead h2{margin:0}
+.pill{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.fitem{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;margin-bottom:8px;padding:12px 14px}
+.fitem small{color:var(--mute);grid-column:1;font-size:13px;font-weight:400}
+.fitem .amt{grid-row:1/3;grid-column:2;font-weight:700;align-self:center}
+.fl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.fl .d{grid-column:span 2}
+.fl .del{justify-self:end}
+.fl input,.fl select{margin:0;padding:10px 8px}
+#print-zone{display:none}
+.pz{color:#111;background:#fff;font:11pt/1.45 Arial,Helvetica,sans-serif;padding:8px}
+.pz h1{font:700 22pt Arial,sans-serif;margin:0 0 4px;color:#111;letter-spacing:0}
+.pz table{width:100%;border-collapse:collapse;margin-top:14px}
+.pz th,.pz td{border-bottom:1px solid #ccc;padding:6px 4px;text-align:left;vertical-align:top}
+.pz th{font-size:10pt;color:#555}
+.pz .r{text-align:right}
+.pz-top{display:flex;justify-content:space-between;gap:16px}
+.pz-client{margin-top:18px}
+.pz small{color:#555}
+.pz .tots{width:280px;margin-left:auto;margin-top:8px}
+.pz .tots td{border-bottom:1px solid #eee}
+.pz .g td{border-top:2px solid #111;border-bottom:0;font-size:12pt}
+.pz .notes{margin-top:18px;color:#333;font-size:10pt}
+@media print{
+  body>*{display:none!important}
+  #print-zone{display:block!important}
+  @page{margin:14mm}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Mon budget</h1>
-  <p class="sub">Modifie un chiffre, tout se met à jour. Tes données sont sauvegardées automatiquement.</p>
-  <div class="status" id="status" role="status">Chargement…</div>
+  <p class="sub">Ton argent et tes factures, au même endroit. Tout est sauvegardé automatiquement.</p>
+  <div class="tabs">
+    <button type="button" class="tab" id="tb" aria-pressed="true">Budget</button>
+    <button type="button" class="tab" id="tf" aria-pressed="false">Factures</button>
+  </div>
 
-  <section class="card">
-    <h2>Mes revenus par mois</h2>
-    <div class="grid2">
-      <label>Salaire net (€)<input type="text" inputmode="decimal" id="sal" placeholder="ex. 1 400" disabled></label>
-      <label>Aides, ex. CAF (€)<input type="text" inputmode="decimal" id="aid" placeholder="ex. 143" disabled></label>
+  <!-- ============ Budget ============ -->
+  <div id="v-budget">
+    <div class="status" id="status" role="status">Chargement…</div>
+
+    <section class="card">
+      <h2>Mes revenus par mois</h2>
+      <div class="grid2">
+        <label>Salaire net (€)<input type="text" inputmode="decimal" id="sal" placeholder="ex. 1 400" disabled></label>
+        <label>Aides, ex. CAF (€)<input type="text" inputmode="decimal" id="aid" placeholder="ex. 143" disabled></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Mes charges fixes par mois</h2>
+      <div id="charges"></div>
+      <button id="add" disabled>+ Ajouter une charge</button>
+    </section>
+
+    <section class="card">
+      <h2>Reste par mois</h2>
+      <div class="big" id="reste"></div>
+      <div class="tiles">
+        <div><small>Salaire</small><b id="t-sal"></b></div>
+        <div><small>Aides</small><b id="t-aid"></b></div>
+        <div><small>Total revenus</small><b id="t-rev"></b></div>
+        <div><small>Total charges</small><b id="t-ch"></b></div>
+      </div>
+      <h3>Répartition mensuelle</h3>
+      <div class="kv" id="rows"></div>
+    </section>
+
+    <section class="card">
+      <h2>Projection sur 12 mois</h2>
+      <div class="muted" id="period"></div>
+      <div class="big" id="dispo"></div>
+      <div class="muted">Reste cumulé si tu ne dépenses pas cet argent.</div>
+      <div class="kv" id="proj" style="margin-top:10px"></div>
+      <p class="note">Cette projection suppose que tes revenus et tes charges ne changent pas.</p>
+    </section>
+
+    <section class="card">
+      <h2>Simulateur d'épargne</h2>
+      <div class="muted">Choisis ce que tu mets de côté chaque mois.</div>
+      <div class="big pos" id="ev"></div>
+      <input type="range" id="slide" min="0" max="0" step="10" value="0" aria-label="Épargne mensuelle" disabled>
+      <div class="muted">Durée</div>
+      <div class="seg" id="durs" role="group" aria-label="Durée"></div>
+      <div class="muted" style="margin-top:14px">Épargne cumulée estimée</div>
+      <div class="big pos" id="cum"></div>
+      <div class="muted" id="restant"></div>
+      <div class="advice" id="advice"></div>
+    </section>
+  </div>
+
+  <!-- ============ Factures ============ -->
+  <div id="v-factures" hidden>
+    <div class="status" id="fstatus" role="status"></div>
+    <div id="fl-home">
+      <section class="card">
+        <h2>Mes coordonnées (sur la facture)</h2>
+        <label>Nom ou entreprise<input type="text" id="m-nom" placeholder="ex. Fabien Dupont" maxlength="80"></label>
+        <label>Adresse<textarea id="m-adresse" rows="2" placeholder="Adresse complète" maxlength="200"></textarea></label>
+        <div class="grid2">
+          <label>SIRET (facultatif)<input type="text" id="m-siret" maxlength="30"></label>
+          <label>Téléphone (facultatif)<input type="text" id="m-tel" maxlength="30"></label>
+        </div>
+        <label>Email (facultatif)<input type="text" id="m-email" maxlength="80"></label>
+        <label class="check"><input type="checkbox" id="m-franchise"><span>Je ne facture pas la TVA (auto-entrepreneur, art. 293 B du CGI)</span></label>
+      </section>
+
+      <section class="card">
+        <div class="fhead"><h2>Mes factures</h2><button type="button" class="pri" id="fnew">+ Nouvelle facture</button></div>
+        <div id="fl-list"></div>
+      </section>
     </div>
-  </section>
 
-  <section class="card">
-    <h2>Mes charges fixes par mois</h2>
-    <div id="charges"></div>
-    <button id="add" disabled>+ Ajouter une charge</button>
-  </section>
-
-  <section class="card">
-    <h2>Reste par mois</h2>
-    <div class="big" id="reste"></div>
-    <div class="tiles">
-      <div><small>Salaire</small><b id="t-sal"></b></div>
-      <div><small>Aides</small><b id="t-aid"></b></div>
-      <div><small>Total revenus</small><b id="t-rev"></b></div>
-      <div><small>Total charges</small><b id="t-ch"></b></div>
-    </div>
-    <h3>Répartition mensuelle</h3>
-    <div class="kv" id="rows"></div>
-  </section>
-
-  <section class="card">
-    <h2>Projection sur 12 mois</h2>
-    <div class="muted" id="period"></div>
-    <div class="big" id="dispo"></div>
-    <div class="muted">Reste cumulé si tu ne dépenses pas cet argent.</div>
-    <div class="kv" id="proj" style="margin-top:10px"></div>
-    <p class="note">Cette projection suppose que tes revenus et tes charges ne changent pas.</p>
-  </section>
-
-  <section class="card">
-    <h2>Simulateur d'épargne</h2>
-    <div class="muted">Choisis ce que tu mets de côté chaque mois.</div>
-    <div class="big pos" id="ev"></div>
-    <input type="range" id="slide" min="0" max="0" step="10" value="0" aria-label="Épargne mensuelle" disabled>
-    <div class="muted">Durée</div>
-    <div class="seg" id="durs" role="group" aria-label="Durée"></div>
-    <div class="muted" style="margin-top:14px">Épargne cumulée estimée</div>
-    <div class="big pos" id="cum"></div>
-    <div class="muted" id="restant"></div>
-    <div class="advice" id="advice"></div>
-  </section>
+    <div id="fl-edit" hidden></div>
+  </div>
 </div>
+
+<div id="print-zone"></div>
 
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const str = (v, n) => String(v ?? '').slice(0, n);
 const num = s => { const n = parseFloat(String(s ?? '').replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
 const eur = (n, d = 2) => n.toLocaleString('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d}) + ' €';
 const moins = (n, d = 2) => n ? '-' + eur(n, d) : eur(0, d);
 const mois = d => d.toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'});
 const val = n => n ? String(n).replace('.', ',') : '';
 const row = (l, v, tot) => `<div${tot ? ' class="tot"' : ''}><span>${l}</span><b>${v}</b></div>`;
+const cents = x => Math.round(x * 100) / 100;
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const dfr = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${d}/${m}/${y}`; };
+const TAUX = [0, 5.5, 10, 20];
+const STAT = {brouillon: 'Brouillon', emise: 'Émise', payee: 'Payée'};
 
-/* Données : une seule fiche « budget/main », nettoyée à chaque lecture */
+/* Stockage : la base Claude si elle existe, sinon le navigateur (version téléchargée ou en ligne) */
+async function getStore() {
+  let d = null;
+  try { d = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { d = null; }
+  if (d) return d;
+  return {doc: p => ({
+    get: async () => { const s = localStorage.getItem('mon-budget:' + p); return {exists: s !== null, data: () => JSON.parse(s || 'null'), metadata: {fromCache: false}}; },
+    set: async v => { localStorage.setItem('mon-budget:' + p, JSON.stringify(v)); }
+  })};
+}
+function lockIn(sel, on) {
+  document.querySelectorAll(`${sel} input,${sel} button,${sel} select,${sel} textarea`).forEach(el => el.disabled = on);
+}
+function show(v) {
+  $('v-budget').hidden = v !== 'budget';
+  $('v-factures').hidden = v !== 'factures';
+  $('tb').setAttribute('aria-pressed', v === 'budget');
+  $('tf').setAttribute('aria-pressed', v === 'factures');
+}
+$('tb').onclick = () => show('budget');
+$('tf').onclick = () => { show('factures'); showList(); };
+
+/* ============ BUDGET ============ */
 const EMPTY = {salaire: 0, aides: 0, charges: [], epargne: 0, duree: 12};
 function clean(x) {
   x = x || {};
@@ -129,12 +230,10 @@ function clean(x) {
 let B = clean(EMPTY);
 let ref = null, ready = false, timer = null;
 
-/* Calculs */
 function calc(b) {
   const revenus = b.salaire + b.aides, charges = b.charges.reduce((s, c) => s + c.m, 0), reste = revenus - charges;
   return {revenus, charges, reste, an: {sal: b.salaire * 12, aid: b.aides * 12, ch: charges * 12, dispo: reste * 12}};
 }
-/* Épargne choisie, jamais plus que ce qui reste */
 function epargne(c, b) {
   const e = Math.min(Math.max(0, b.epargne), Math.max(0, c.reste));
   return {e, cumul: e * b.duree, restant: c.reste - e};
@@ -148,12 +247,9 @@ function advice(c) {
     ? `Pour l'instant il ne te reste que ${eur(c.reste, 0)} par mois. Essaie de réduire une charge pour viser ${eur(conseil, 0)}.`
     : `Mon conseil : vise ${eur(conseil, 0)} d'épargne par mois, environ 10 % de tes revenus.`;
 }
-
-/* Affichage : met à jour tous les chiffres (la liste des charges et les champs sont gérés à part) */
 function render() {
   const c = calc(B), s = epargne(c, B), max = Math.max(0, Math.floor(c.reste / 10) * 10);
   const now = new Date(), fin = new Date(now.getFullYear(), now.getMonth() + 11, 1);
-
   $('reste').textContent = eur(c.reste);
   $('reste').className = 'big ' + (c.reste < 0 ? 'neg' : 'pos');
   $('t-sal').textContent = eur(B.salaire);
@@ -161,13 +257,11 @@ function render() {
   $('t-rev').textContent = eur(c.revenus);
   $('t-ch').textContent = eur(c.charges);
   $('rows').innerHTML = B.charges.map(x => row(esc(x.n || 'Sans nom'), moins(x.m))).join('') + row('Reste', eur(c.reste), true);
-
   $('period').textContent = 'Du ' + mois(now) + ' au ' + mois(fin);
   $('dispo').textContent = eur(c.an.dispo, 0);
   $('dispo').className = 'big ' + (c.an.dispo < 0 ? 'neg' : 'pos');
   $('proj').innerHTML = row('Salaires', eur(c.an.sal, 0)) + row('Aides', eur(c.an.aid, 0)) +
     row('Charges', moins(c.an.ch, 0)) + row('Disponible', eur(c.an.dispo, 0), true);
-
   const sl = $('slide');
   sl.max = max; sl.value = s.e; sl.disabled = !ready || max === 0;
   $('ev').textContent = eur(s.e, 0);
@@ -188,18 +282,11 @@ function fillForm() {
   $('aid').value = val(B.aides);
   renderCharges();
 }
-function lock(on) {
-  for (const el of document.querySelectorAll('input,button')) if (el.id !== 'status') el.disabled = on;
-  $('sal').disabled = $('aid').disabled = $('add').disabled = on;
-  renderCharges();
-  render();
-}
-
-/* Sauvegarde : une seule écriture à la fois, un peu après la dernière modification */
+function lockBudget(on) { lockIn('#v-budget', on); renderCharges(); render(); }
 function changed() {
   render();
   if (!ready) return;
-  if (!ref) { $('status').textContent = 'Stockage indisponible : les chiffres ne seront pas gardés après la fermeture.'; return; }
+  if (!ref) { $('status').textContent = 'Stockage indisponible : les chiffres ne seront pas gardés.'; return; }
   $('status').textContent = 'Enregistrement…';
   clearTimeout(timer);
   timer = setTimeout(save, 500);
@@ -212,17 +299,16 @@ async function save() {
     $('status').textContent = 'Impossible d\'enregistrer : ' + (e && e.message || e) + '. Réessaie plus tard.';
   }
 }
-
-/* Événements */
 $('sal').oninput = () => { B.salaire = num($('sal').value); changed(); };
 $('aid').oninput = () => { B.aides = num($('aid').value); changed(); };
 $('add').onclick = () => {
   B.charges.push({n: '', m: 0}); renderCharges(); changed();
-  const last = document.querySelector(`[data-i="${B.charges.length - 1}"][data-f="n"]`); if (last) last.focus();
+  const last = document.querySelector(`#charges [data-i="${B.charges.length - 1}"][data-f="n"]`); if (last) last.focus();
 };
 $('charges').addEventListener('input', e => {
-  const t = e.target, i = +t.dataset.i;
-  if (t.dataset.i === undefined || !B.charges[i]) return;
+  const t = e.target;
+  if (t.dataset.i === undefined || !B.charges[+t.dataset.i]) return;
+  const i = +t.dataset.i;
   if (t.dataset.f === 'n') B.charges[i].n = t.value.slice(0, 40); else B.charges[i].m = num(t.value);
   changed();
 });
@@ -236,24 +322,240 @@ $('durs').onclick = e => {
   B.duree = +b.dataset.d; changed();
 };
 
-/* Démarrage : on bloque la saisie jusqu'à ce que les données soient lues, pour ne rien écraser */
-(async () => {
-  lock(true);
-  render();
-  let d = null;
-  try { d = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { d = null; }
-  if (!d) {
-    /* Version téléchargée : pas de base Claude, on garde les chiffres dans le navigateur */
-    d = {doc: p => ({
-      get: async () => { const s = localStorage.getItem('mon-budget:' + p); return {exists: s !== null, data: () => JSON.parse(s || 'null'), metadata: {fromCache: false}}; },
-      set: async v => { localStorage.setItem('mon-budget:' + p, JSON.stringify(v)); }
-    })};
+/* ============ FACTURES ============ */
+let F = cleanF(null);
+let fref = null, fready = false, ftimer = null, cur = null;
+
+function cleanF(x) {
+  x = x || {};
+  const m = x.moi || {};
+  return {
+    moi: {nom: str(m.nom, 80), adresse: str(m.adresse, 200), siret: str(m.siret, 30), tel: str(m.tel, 30), email: str(m.email, 80), franchise: !!m.franchise},
+    factures: (Array.isArray(x.factures) ? x.factures : []).filter(f => f && typeof f.id === 'string' && typeof f.numero === 'string').map(cleanFact)
+  };
+}
+function cleanFact(f) {
+  const c = f.client || {};
+  return {
+    id: str(f.id, 40), numero: str(f.numero, 20),
+    client: {nom: str(c.nom, 80), adresse: str(c.adresse, 200)},
+    date: str(f.date, 10), echeance: str(f.echeance, 10),
+    lignes: (Array.isArray(f.lignes) ? f.lignes : []).filter(Boolean).map(l => ({
+      d: str(l.d, 120), q: Math.max(0, +l.q || 0), pu: Math.max(0, +l.pu || 0), tva: TAUX.includes(+l.tva) ? +l.tva : 20
+    })),
+    notes: str(f.notes, 400),
+    statut: ['brouillon', 'emise', 'payee'].includes(f.statut) ? f.statut : 'brouillon',
+    cree: +f.cree || 0
+  };
+}
+/* Totaux en centimes : pas d'erreur d'arrondi. Si l'auto-entrepreneur ne facture pas la TVA, elle est à 0. */
+function totaux(f, franchise) {
+  let ht = 0, tva = 0;
+  for (const l of f.lignes) {
+    const h = cents(l.q * l.pu);
+    ht += h;
+    if (!franchise) tva += cents(h * l.tva / 100);
   }
+  ht = cents(ht); tva = cents(tva);
+  return {ht, tva, ttc: cents(ht + tva)};
+}
+function nextNumero() {
+  const pre = `F-${new Date().getFullYear()}-`;
+  const n = F.factures.filter(f => f.numero.startsWith(pre)).reduce((m, f) => Math.max(m, +f.numero.slice(pre.length) || 0), 0);
+  return pre + String(n + 1).padStart(3, '0');
+}
+function newFacture() {
+  const t = new Date(), e = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 30);
+  return {
+    id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    numero: nextNumero(),
+    client: {nom: '', adresse: ''},
+    date: iso(t), echeance: iso(e),
+    lignes: [{d: '', q: 1, pu: 0, tva: F.moi.franchise ? 0 : 20}],
+    notes: 'Paiement à réception de la facture, par virement bancaire.',
+    statut: 'brouillon', cree: Date.now()
+  };
+}
+function fchanged() {
+  if (!fready || !fref) return;
+  $('fstatus').textContent = 'Enregistrement…';
+  clearTimeout(ftimer);
+  ftimer = setTimeout(fsaveNow, 500);
+}
+async function fsaveNow() {
+  if (!fready || !fref) return;
+  try {
+    await fref.set(F);
+    $('fstatus').textContent = 'Enregistré à ' + new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
+  } catch (e) {
+    $('fstatus').textContent = 'Impossible d\'enregistrer : ' + (e && e.message || e) + '. Réessaie plus tard.';
+  }
+}
+function fillMoi() {
+  $('m-nom').value = F.moi.nom;
+  $('m-adresse').value = F.moi.adresse;
+  $('m-siret').value = F.moi.siret;
+  $('m-tel').value = F.moi.tel;
+  $('m-email').value = F.moi.email;
+  $('m-franchise').checked = F.moi.franchise;
+}
+function renderList() {
+  $('fl-list').innerHTML = F.factures.length
+    ? F.factures.slice().sort((a, b) => b.cree - a.cree).map(f => {
+        const t = totaux(f, F.moi.franchise);
+        return `<button type="button" class="fitem" data-open="${esc(f.id)}"><b>${esc(f.numero)} · ${esc(f.client.nom || 'Client sans nom')}</b><small>${dfr(f.date)} · ${STAT[f.statut]}</small><span class="amt">${eur(t.ttc)}</span></button>`;
+      }).join('')
+    : '<p class="muted">Aucune facture pour l\'instant. Touche « Nouvelle facture » pour commencer.</p>';
+}
+function showList() {
+  cur = null;
+  $('fl-home').hidden = false;
+  $('fl-edit').hidden = true;
+  renderList();
+}
+function openFact(id) {
+  cur = id;
+  $('fl-home').hidden = true;
+  $('fl-edit').hidden = false;
+  renderEditor();
+  window.scrollTo(0, 0);
+}
+function curFact() { return cur && F.factures.find(x => x.id === cur); }
+function lineHtml(l, i) {
+  return `<div class="fl">` +
+    `<input type="text" class="d" data-l="${i}" data-f="d" value="${esc(l.d)}" placeholder="Description (ex. Cours de piano)" aria-label="Description"><button type="button" class="del" data-dell="${i}" aria-label="Supprimer la ligne">✕</button>` +
+    `<input type="text" inputmode="decimal" data-l="${i}" data-f="q" value="${esc(val(l.q))}" placeholder="Qté" aria-label="Quantité">` +
+    `<input type="text" inputmode="decimal" data-l="${i}" data-f="pu" value="${esc(val(l.pu))}" placeholder="Prix HT €" aria-label="Prix unitaire HT">` +
+    `<select data-l="${i}" data-f="tva" aria-label="TVA">${TAUX.map(r => `<option value="${r}"${r === l.tva ? ' selected' : ''}>${String(r).replace('.', ',')} %</option>`).join('')}</select>` +
+    `</div>`;
+}
+function renderEditor() {
+  const f = curFact();
+  if (!f) { showList(); return; }
+  $('fl-edit').innerHTML = `
+  <div class="card">
+    <div class="fhead"><button type="button" data-back>← Mes factures</button><span class="pill">${esc(f.numero)} · ${STAT[f.statut]}</span></div>
+    <h2>Client</h2>
+    <label>Nom ou entreprise<input type="text" data-k="nom" value="${esc(f.client.nom)}" placeholder="ex. Dupont SARL" maxlength="80"></label>
+    <label>Adresse<textarea data-k="adresse" rows="2" placeholder="Adresse complète" maxlength="200">${esc(f.client.adresse)}</textarea></label>
+    <div class="grid2">
+      <label>Date de la facture<input type="date" data-k="date" value="${esc(f.date)}"></label>
+      <label>Échéance<input type="date" data-k="echeance" value="${esc(f.echeance)}"></label>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Prestations</h2>
+    <div id="fl-lines">${f.lignes.map(lineHtml).join('')}</div>
+    <button type="button" data-addline>+ Ajouter une ligne</button>
+  </div>
+  <div class="card">
+    <div id="fl-tot"></div>
+    <label style="margin-top:14px">Conditions ou notes<textarea data-k="notes" rows="2" maxlength="400">${esc(f.notes)}</textarea></label>
+    <div class="actions">
+      <button type="button" class="pri" data-print>Imprimer / PDF</button>
+      <button type="button" data-paid>${f.statut === 'payee' ? 'Marquer non payée' : 'Marquer payée'}</button>
+      ${f.statut === 'brouillon' ? '<button type="button" class="danger" data-delf>Supprimer le brouillon</button>' : ''}
+    </div>
+    <p class="note">Une facture imprimée devient « Émise ». Son numéro ne change plus.</p>
+  </div>`;
+  updateTotals();
+}
+function updateTotals() {
+  const f = curFact(); if (!f) return;
+  const t = totaux(f, F.moi.franchise);
+  $('fl-tot').innerHTML = `<div class="kv">${row('Total HT', eur(t.ht))}${row('TVA', F.moi.franchise ? 'Non applicable' : eur(t.tva))}${row('Total TTC', eur(t.ttc), true)}</div>` +
+    (F.moi.franchise ? '<p class="note">TVA non applicable, art. 293 B du CGI.</p>' : '');
+}
+function printHtml(f) {
+  const m = F.moi, t = totaux(f, m.franchise);
+  const lignes = f.lignes.map(l => `<tr><td>${esc(l.d)}</td><td class="r">${esc(val(l.q) || '0')}</td><td class="r">${eur(l.pu)}</td><td class="r">${m.franchise ? '—' : String(l.tva).replace('.', ',') + ' %'}</td><td class="r">${eur(cents(l.q * l.pu))}</td></tr>`).join('');
+  return `<div class="pz">
+    <div class="pz-top"><div><b>${esc(m.nom || 'Mon nom ou entreprise')}</b><br>${esc(m.adresse).replace(/\n/g, '<br>')}${m.siret ? '<br>SIRET : ' + esc(m.siret) : ''}${m.tel ? '<br>Tél. : ' + esc(m.tel) : ''}${m.email ? '<br>' + esc(m.email) : ''}</div>
+    <div class="r"><h1>FACTURE</h1><b>${esc(f.numero)}</b><br>Date : ${esc(dfr(f.date))}<br>Échéance : ${esc(dfr(f.echeance))}</div></div>
+    <div class="pz-client"><small>Facturé à</small><br><b>${esc(f.client.nom)}</b><br>${esc(f.client.adresse).replace(/\n/g, '<br>')}</div>
+    <table><thead><tr><th>Description</th><th class="r">Qté</th><th class="r">Prix HT</th><th class="r">TVA</th><th class="r">Total HT</th></tr></thead><tbody>${lignes}</tbody></table>
+    <table class="tots"><tr><td>Total HT</td><td class="r">${eur(t.ht)}</td></tr><tr><td>TVA</td><td class="r">${m.franchise ? 'Non applicable' : eur(t.tva)}</td></tr><tr class="g"><td><b>Total TTC</b></td><td class="r"><b>${eur(t.ttc)}</b></td></tr></table>
+    ${m.franchise ? '<p>TVA non applicable, art. 293 B du CGI.</p>' : ''}
+    ${f.notes ? `<p class="notes">${esc(f.notes).replace(/\n/g, '<br>')}</p>` : ''}
+  </div>`;
+}
+function printFact(f) {
+  if (f.statut === 'brouillon') { f.statut = 'emise'; fsaveNow(); }
+  $('print-zone').innerHTML = printHtml(f);
+  renderEditor();
+  window.print();
+}
+
+/* Événements factures */
+$('fnew').onclick = () => {
+  if (!fready) return;
+  const f = newFacture();
+  F.factures.push(f);
+  fchanged();
+  openFact(f.id);
+};
+$('fl-list').onclick = e => {
+  const b = e.target.closest('[data-open]'); if (b) openFact(b.dataset.open);
+};
+['m-nom', 'm-adresse', 'm-siret', 'm-tel', 'm-email'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    const k = id.slice(2);
+    F.moi[k] = str($(id).value, k === 'adresse' ? 200 : 80);
+    fchanged(); renderList(); if (curFact()) updateTotals();
+  });
+});
+$('m-franchise').addEventListener('change', () => {
+  F.moi.franchise = $('m-franchise').checked;
+  fchanged(); renderList(); if (curFact()) { updateTotals(); renderEditor(); }
+});
+$('fl-edit').addEventListener('input', e => {
+  const t = e.target, f = curFact(); if (!f) return;
+  if (t.dataset.k) {
+    const k = t.dataset.k;
+    if (k === 'nom') f.client.nom = str(t.value, 80);
+    else if (k === 'adresse') f.client.adresse = str(t.value, 200);
+    else if (k === 'notes') f.notes = str(t.value, 400);
+    else if (k === 'date' || k === 'echeance') f[k] = str(t.value, 10);
+  } else if (t.dataset.l !== undefined) {
+    const l = f.lignes[+t.dataset.l]; if (!l) return;
+    if (t.dataset.f === 'd') l.d = str(t.value, 120);
+    else if (t.dataset.f === 'q') l.q = num(t.value);
+    else if (t.dataset.f === 'pu') l.pu = num(t.value);
+    else return;
+  } else return;
+  fchanged(); updateTotals();
+});
+$('fl-edit').addEventListener('change', e => {
+  const t = e.target, f = curFact(); if (!f || t.dataset.f !== 'tva') return;
+  const l = f.lignes[+t.dataset.l]; if (!l) return;
+  l.tva = TAUX.includes(+t.value) ? +t.value : 20;
+  fchanged(); updateTotals();
+});
+$('fl-edit').onclick = e => {
+  const f = curFact(); if (!f) return;
+  if (e.target.closest('[data-back]')) { showList(); return; }
+  if (e.target.closest('[data-addline]')) { f.lignes.push({d: '', q: 1, pu: 0, tva: F.moi.franchise ? 0 : 20}); fchanged(); renderEditor(); return; }
+  const dl = e.target.closest('[data-dell]');
+  if (dl) { f.lignes.splice(+dl.dataset.dell, 1); fchanged(); renderEditor(); return; }
+  if (e.target.closest('[data-print]')) { printFact(f); return; }
+  if (e.target.closest('[data-paid]')) { f.statut = f.statut === 'payee' ? 'emise' : 'payee'; fchanged(); fsaveNow(); renderEditor(); return; }
+  if (e.target.closest('[data-delf]')) {
+    if (confirm('Supprimer ce brouillon ?')) { F.factures = F.factures.filter(x => x.id !== f.id); fsaveNow(); showList(); }
+  }
+};
+
+/* ============ Démarrage : rien n'est modifiable tant que les données ne sont pas lues ============ */
+(async () => {
+  lockBudget(true);
+  lockIn('#v-factures', true);
+  render();
+  const d = await getStore();
   ref = d.doc('budget/main');
+  fref = d.doc('factures/liste');
+
   try {
     const snap = await ref.get();
     if (snap.exists) B = clean(snap.data());
-    // Une lecture venue du cache sans fiche ne prouve rien : on n'écrit pas tant que ce n'est pas confirmé
     ready = snap.exists || !(snap.metadata && snap.metadata.fromCache);
     $('status').textContent = ready
       ? (snap.exists ? 'Données chargées.' : 'Prêt : tes chiffres seront enregistrés automatiquement.')
@@ -262,11 +564,22 @@ $('durs').onclick = e => {
     ready = false;
     $('status').textContent = 'Impossible de charger tes données : ' + (e && e.message || e);
   }
-  lock(!ready); fillForm(); render();
+  lockBudget(!ready); fillForm(); render();
+
+  try {
+    const snap = await fref.get();
+    if (snap.exists) F = cleanF(snap.data());
+    fready = snap.exists || !(snap.metadata && snap.metadata.fromCache);
+    $('fstatus').textContent = fready ? '' : 'Connexion lente : réessaie dans un instant.';
+  } catch (e) {
+    fready = false;
+    $('fstatus').textContent = 'Impossible de charger tes factures : ' + (e && e.message || e);
+  }
+  lockIn('#v-factures', !fready);
+  fillMoi(); showList();
 })();
-</script>
-<script>
-/* Application installable : version hors ligne (le cache est mis à jour à chaque ouverture en ligne) */
+
+/* Application installable : version hors ligne */
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
