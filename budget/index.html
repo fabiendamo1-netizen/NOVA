@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon budget</title>
+<meta name="theme-color" content="#5b3df5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mon budget">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#f6f5fa;--card:#ffffff;--ink:#17121f;--mute:#6b6480;--line:#e4e0ee;--soft:#f0edfa;--ok:#12a77f;--bad:#e5484d;--acc:#5b3df5}
+@media (prefers-color-scheme:dark){:root{--bg:#120e1c;--card:#1d1730;--ink:#f3effa;--mute:#a99fbd;--line:#2e2645;--soft:#261f3d;--acc:#8b7bff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:12px 16px 56px}
+h1{font-size:26px;margin:6px 0 0;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 10px}
+.status{font-size:13px;color:var(--mute);min-height:20px;margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px}
+h3{font-size:15px;margin:18px 0 6px;color:var(--mute);font-weight:600}
+label{display:block;font-size:14px;color:var(--mute)}
+input[type=text]{display:block;width:100%;margin-top:4px;font:16px system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+input:disabled,button:disabled{opacity:.55}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ch{display:grid;grid-template-columns:1fr 110px 42px;gap:8px;margin-bottom:8px;align-items:center}
+.ch input{margin:0}
+.big{font-size:34px;font-weight:700;letter-spacing:-.01em;margin:2px 0 4px;line-height:1.2}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.muted{color:var(--mute);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.tiles small{display:block;color:var(--mute);font-size:13px}
+.tiles b{font-size:17px}
+.kv div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.kv div:last-child{border-bottom:0}
+.kv .tot{font-weight:700}
+button{font:500 15px system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:42px}
+button.del{padding:0;width:42px;color:var(--bad)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+input[type=range]{width:100%;accent-color:var(--acc);margin:14px 0 4px}
+.advice{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:15px;margin-top:14px}
+.note{font-size:13px;color:var(--mute);margin:12px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mon budget</h1>
+  <p class="sub">Modifie un chiffre, tout se met à jour. Tes données sont sauvegardées automatiquement.</p>
+  <div class="status" id="status" role="status">Chargement…</div>
+
+  <section class="card">
+    <h2>Mes revenus par mois</h2>
+    <div class="grid2">
+      <label>Salaire net (€)<input type="text" inputmode="decimal" id="sal" placeholder="ex. 1 400" disabled></label>
+      <label>Aides, ex. CAF (€)<input type="text" inputmode="decimal" id="aid" placeholder="ex. 143" disabled></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Mes charges fixes par mois</h2>
+    <div id="charges"></div>
+    <button id="add" disabled>+ Ajouter une charge</button>
+  </section>
+
+  <section class="card">
+    <h2>Reste par mois</h2>
+    <div class="big" id="reste"></div>
+    <div class="tiles">
+      <div><small>Salaire</small><b id="t-sal"></b></div>
+      <div><small>Aides</small><b id="t-aid"></b></div>
+      <div><small>Total revenus</small><b id="t-rev"></b></div>
+      <div><small>Total charges</small><b id="t-ch"></b></div>
+    </div>
+    <h3>Répartition mensuelle</h3>
+    <div class="kv" id="rows"></div>
+  </section>
+
+  <section class="card">
+    <h2>Projection sur 12 mois</h2>
+    <div class="muted" id="period"></div>
+    <div class="big" id="dispo"></div>
+    <div class="muted">Reste cumulé si tu ne dépenses pas cet argent.</div>
+    <div class="kv" id="proj" style="margin-top:10px"></div>
+    <p class="note">Cette projection suppose que tes revenus et tes charges ne changent pas.</p>
+  </section>
+
+  <section class="card">
+    <h2>Simulateur d'épargne</h2>
+    <div class="muted">Choisis ce que tu mets de côté chaque mois.</div>
+    <div class="big pos" id="ev"></div>
+    <input type="range" id="slide" min="0" max="0" step="10" value="0" aria-label="Épargne mensuelle" disabled>
+    <div class="muted">Durée</div>
+    <div class="seg" id="durs" role="group" aria-label="Durée"></div>
+    <div class="muted" style="margin-top:14px">Épargne cumulée estimée</div>
+    <div class="big pos" id="cum"></div>
+    <div class="muted" id="restant"></div>
+    <div class="advice" id="advice"></div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = s => { const n = parseFloat(String(s ?? '').replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
+const eur = (n, d = 2) => n.toLocaleString('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d}) + ' €';
+const moins = (n, d = 2) => n ? '-' + eur(n, d) : eur(0, d);
+const mois = d => d.toLocaleDateString('fr-FR', {month: 'long', year: 'numeric'});
+const val = n => n ? String(n).replace('.', ',') : '';
+const row = (l, v, tot) => `<div${tot ? ' class="tot"' : ''}><span>${l}</span><b>${v}</b></div>`;
+
+/* Données : une seule fiche « budget/main », nettoyée à chaque lecture */
+const EMPTY = {salaire: 0, aides: 0, charges: [], epargne: 0, duree: 12};
+function clean(x) {
+  x = x || {};
+  return {
+    salaire: Math.max(0, +x.salaire || 0),
+    aides: Math.max(0, +x.aides || 0),
+    charges: (Array.isArray(x.charges) ? x.charges : []).filter(c => c && typeof c.n === 'string')
+      .map(c => ({n: c.n.slice(0, 40), m: Math.max(0, +c.m || 0)})),
+    epargne: Math.max(0, +x.epargne || 0),
+    duree: [3, 6, 9, 12].includes(+x.duree) ? +x.duree : 12
+  };
+}
+let B = clean(EMPTY);
+let ref = null, ready = false, timer = null;
+
+/* Calculs */
+function calc(b) {
+  const revenus = b.salaire + b.aides, charges = b.charges.reduce((s, c) => s + c.m, 0), reste = revenus - charges;
+  return {revenus, charges, reste, an: {sal: b.salaire * 12, aid: b.aides * 12, ch: charges * 12, dispo: reste * 12}};
+}
+/* Épargne choisie, jamais plus que ce qui reste */
+function epargne(c, b) {
+  const e = Math.min(Math.max(0, b.epargne), Math.max(0, c.reste));
+  return {e, cumul: e * b.duree, restant: c.reste - e};
+}
+function advice(c) {
+  if (c.revenus <= 0) return 'Saisis ton salaire pour recevoir un conseil d\'épargne.';
+  if (c.reste <= 0) return 'Attention : tes charges dépassent tes revenus. Regarde d\'abord tes charges avant d\'épargner.';
+  const conseil = Math.floor(c.revenus * 0.1 / 10) * 10;
+  if (conseil <= 0) return 'Saisis ton salaire pour recevoir un conseil d\'épargne.';
+  return conseil > c.reste
+    ? `Pour l'instant il ne te reste que ${eur(c.reste, 0)} par mois. Essaie de réduire une charge pour viser ${eur(conseil, 0)}.`
+    : `Mon conseil : vise ${eur(conseil, 0)} d'épargne par mois, environ 10 % de tes revenus.`;
+}
+
+/* Affichage : met à jour tous les chiffres (la liste des charges et les champs sont gérés à part) */
+function render() {
+  const c = calc(B), s = epargne(c, B), max = Math.max(0, Math.floor(c.reste / 10) * 10);
+  const now = new Date(), fin = new Date(now.getFullYear(), now.getMonth() + 11, 1);
+
+  $('reste').textContent = eur(c.reste);
+  $('reste').className = 'big ' + (c.reste < 0 ? 'neg' : 'pos');
+  $('t-sal').textContent = eur(B.salaire);
+  $('t-aid').textContent = eur(B.aides);
+  $('t-rev').textContent = eur(c.revenus);
+  $('t-ch').textContent = eur(c.charges);
+  $('rows').innerHTML = B.charges.map(x => row(esc(x.n || 'Sans nom'), moins(x.m))).join('') + row('Reste', eur(c.reste), true);
+
+  $('period').textContent = 'Du ' + mois(now) + ' au ' + mois(fin);
+  $('dispo').textContent = eur(c.an.dispo, 0);
+  $('dispo').className = 'big ' + (c.an.dispo < 0 ? 'neg' : 'pos');
+  $('proj').innerHTML = row('Salaires', eur(c.an.sal, 0)) + row('Aides', eur(c.an.aid, 0)) +
+    row('Charges', moins(c.an.ch, 0)) + row('Disponible', eur(c.an.dispo, 0), true);
+
+  const sl = $('slide');
+  sl.max = max; sl.value = s.e; sl.disabled = !ready || max === 0;
+  $('ev').textContent = eur(s.e, 0);
+  $('cum').textContent = eur(s.cumul, 0);
+  $('restant').textContent = 'Reste mensuel pour tes autres dépenses : ' + eur(s.restant, 0);
+  $('advice').textContent = advice(c);
+  $('durs').innerHTML = [3, 6, 9, 12].map(d => `<button type="button" data-d="${d}" aria-pressed="${d === B.duree}"${ready ? '' : ' disabled'}>${d} mois</button>`).join('');
+}
+function renderCharges() {
+  $('charges').innerHTML = B.charges.map((x, i) =>
+    `<div class="ch"><input type="text" data-i="${i}" data-f="n" value="${esc(x.n)}" placeholder="Nom" aria-label="Nom de la charge"${ready ? '' : ' disabled'}>` +
+    `<input type="text" inputmode="decimal" data-i="${i}" data-f="m" value="${esc(val(x.m))}" placeholder="€" aria-label="Montant par mois"${ready ? '' : ' disabled'}>` +
+    `<button type="button" class="del" data-del="${i}" aria-label="Supprimer cette charge"${ready ? '' : ' disabled'}>✕</button></div>`
+  ).join('') || '<p class="muted">Aucune charge pour l\'instant. Ajoute-les une par une.</p>';
+}
+function fillForm() {
+  $('sal').value = val(B.salaire);
+  $('aid').value = val(B.aides);
+  renderCharges();
+}
+function lock(on) {
+  for (const el of document.querySelectorAll('input,button')) if (el.id !== 'status') el.disabled = on;
+  $('sal').disabled = $('aid').disabled = $('add').disabled = on;
+  renderCharges();
+  render();
+}
+
+/* Sauvegarde : une seule écriture à la fois, un peu après la dernière modification */
+function changed() {
+  render();
+  if (!ready) return;
+  if (!ref) { $('status').textContent = 'Stockage indisponible : les chiffres ne seront pas gardés après la fermeture.'; return; }
+  $('status').textContent = 'Enregistrement…';
+  clearTimeout(timer);
+  timer = setTimeout(save, 500);
+}
+async function save() {
+  try {
+    await ref.set(B);
+    $('status').textContent = 'Enregistré à ' + new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
+  } catch (e) {
+    $('status').textContent = 'Impossible d\'enregistrer : ' + (e && e.message || e) + '. Réessaie plus tard.';
+  }
+}
+
+/* Événements */
+$('sal').oninput = () => { B.salaire = num($('sal').value); changed(); };
+$('aid').oninput = () => { B.aides = num($('aid').value); changed(); };
+$('add').onclick = () => {
+  B.charges.push({n: '', m: 0}); renderCharges(); changed();
+  const last = document.querySelector(`[data-i="${B.charges.length - 1}"][data-f="n"]`); if (last) last.focus();
+};
+$('charges').addEventListener('input', e => {
+  const t = e.target, i = +t.dataset.i;
+  if (t.dataset.i === undefined || !B.charges[i]) return;
+  if (t.dataset.f === 'n') B.charges[i].n = t.value.slice(0, 40); else B.charges[i].m = num(t.value);
+  changed();
+});
+$('charges').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  B.charges.splice(+b.dataset.del, 1); renderCharges(); changed();
+});
+$('slide').oninput = () => { B.epargne = +$('slide').value; changed(); };
+$('durs').onclick = e => {
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  B.duree = +b.dataset.d; changed();
+};
+
+/* Démarrage : on bloque la saisie jusqu'à ce que les données soient lues, pour ne rien écraser */
+(async () => {
+  lock(true);
+  render();
+  let d = null;
+  try { d = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { d = null; }
+  if (!d) {
+    /* Version téléchargée : pas de base Claude, on garde les chiffres dans le navigateur */
+    d = {doc: p => ({
+      get: async () => { const s = localStorage.getItem('mon-budget:' + p); return {exists: s !== null, data: () => JSON.parse(s || 'null'), metadata: {fromCache: false}}; },
+      set: async v => { localStorage.setItem('mon-budget:' + p, JSON.stringify(v)); }
+    })};
+  }
+  ref = d.doc('budget/main');
+  try {
+    const snap = await ref.get();
+    if (snap.exists) B = clean(snap.data());
+    // Une lecture venue du cache sans fiche ne prouve rien : on n'écrit pas tant que ce n'est pas confirmé
+    ready = snap.exists || !(snap.metadata && snap.metadata.fromCache);
+    $('status').textContent = ready
+      ? (snap.exists ? 'Données chargées.' : 'Prêt : tes chiffres seront enregistrés automatiquement.')
+      : 'Connexion lente : réessaie dans un instant.';
+  } catch (e) {
+    ready = false;
+    $('status').textContent = 'Impossible de charger tes données : ' + (e && e.message || e);
+  }
+  lock(!ready); fillForm(); render();
+})();
+</script>
+<script>
+/* Application installable : version hors ligne (le cache est mis à jour à chaque ouverture en ligne) */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
