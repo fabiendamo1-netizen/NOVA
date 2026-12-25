@@ -1,5 +1,5 @@
 // Mon budget : garde l'application disponible hors ligne
-const CACHE = 'mon-budget-v1';
+const CACHE = 'mon-budget-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
