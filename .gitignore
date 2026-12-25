@@ -1,2 +1,3 @@
 .webllm/
 *.png
+!budget/icons/*.png
