@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tableau de bord d'entreprise : chiffre d'affaires, charges, résultat et meilleurs clients. Données de démonstration.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📊%3C/text%3E%3C/svg%3E">
+<title>Tableau de bord</title>
+<style>
+  :root {
+    --fond: #f4f6fa;
+    --carte: #ffffff;
+    --texte: #1d2433;
+    --discret: #6b7385;
+    --bleu: #2f6fdb;
+    --vert: #1f9d63;
+    --rouge: #d64545;
+    --orange: #f29e4c;
+    --bord: #e3e7ef;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--fond);
+    color: var(--texte);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  header {
+    background: #1d2433;
+    color: #fff;
+    padding: 18px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { margin: 0; font-size: 1.5rem; }
+  header p { margin: 2px 0 0; color: #c5ccdb; font-size: .9rem; }
+  .outils { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  select, button {
+    font: inherit;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #3a4358;
+    background: #fff;
+    color: var(--texte);
+  }
+  button { cursor: pointer; font-weight: 600; background: var(--bleu); color: #fff; border-color: var(--bleu); }
+  button:focus-visible, select:focus-visible { outline: 3px solid #9ec0ff; outline-offset: 2px; }
+  main { padding: 20px 24px 32px; max-width: 1200px; margin: 0 auto; }
+  .bandeau {
+    background: #fff7e6;
+    border: 1px solid #f5d28a;
+    color: #6b4b00;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    font-size: .92rem;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--carte);
+    border: 1px solid var(--bord);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .kpi .libelle { color: var(--discret); font-size: .85rem; }
+  .kpi .valeur { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+  .kpi .valeur.bon { color: var(--vert); }
+  .kpi .valeur.mauvais { color: var(--rouge); }
+  .deux {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 800px) { .deux { grid-template-columns: 1fr; } }
+  .carte {
+    background: var(--carte);
+    border: 1px solid var(--bord);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .carte h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  .carte .sous { color: var(--discret); font-size: .85rem; margin: 0 0 12px; }
+  .legende { display: flex; gap: 16px; font-size: .85rem; color: var(--discret); margin-bottom: 6px; flex-wrap: wrap; }
+  .pastille { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  svg.graphique { width: 100%; height: auto; display: block; }
+  .barre-cat { margin-bottom: 12px; }
+  .barre-cat .entete { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: 4px; }
+  .barre-cat .fond { background: #eef1f7; border-radius: 6px; height: 12px; overflow: hidden; }
+  .barre-cat .remplie { background: var(--bleu); height: 100%; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--bord); }
+  th { color: var(--discret); font-weight: 600; font-size: .82rem; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pied { color: var(--discret); font-size: .82rem; text-align: center; margin-top: 18px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Tableau de bord</h1>
+    <p>Entreprise exemple · année <span id="annee"></span></p>
+  </div>
+  <div class="outils">
+    <select id="periode" aria-label="Période affichée"></select>
+    <button type="button" id="bouton-csv">Exporter les ventes (CSV)</button>
+  </div>
+</header>
+
+<main>
+  <div class="bandeau">Données de démonstration : les chiffres sont fictifs et générés pour cette page.</div>
+
+  <section class="kpis" aria-label="Indicateurs clés">
+    <div class="kpi"><div class="libelle">Chiffre d'affaires</div><div class="valeur" id="k-ca"></div></div>
+    <div class="kpi"><div class="libelle">Charges</div><div class="valeur" id="k-charges"></div></div>
+    <div class="kpi"><div class="libelle">Résultat</div><div class="valeur" id="k-resultat"></div></div>
+    <div class="kpi"><div class="libelle">Marge</div><div class="valeur" id="k-marge"></div></div>
+    <div class="kpi"><div class="libelle">Nombre de ventes</div><div class="valeur" id="k-ventes"></div></div>
+    <div class="kpi"><div class="libelle">Panier moyen</div><div class="valeur" id="k-panier"></div></div>
+  </section>
+
+  <div class="deux">
+    <section class="carte" aria-labelledby="titre-mois">
+      <h2 id="titre-mois">Chiffre d'affaires et charges par mois</h2>
+      <p class="sous">Les mois de la période choisie sont en couleur.</p>
+      <div class="legende">
+        <span><span class="pastille" style="background:var(--bleu)"></span>Chiffre d'affaires</span>
+        <span><span class="pastille" style="background:var(--orange)"></span>Charges</span>
+      </div>
+      <svg id="graphique" class="graphique" role="img" aria-label="Graphique du chiffre d'affaires et des charges par mois"></svg>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-cat">
+      <h2 id="titre-cat">Répartition par catégorie</h2>
+      <p class="sous">Part du chiffre d'affaires de la période.</p>
+      <div id="categories"></div>
+    </section>
+  </div>
+
+  <section class="carte" aria-labelledby="titre-clients">
+    <h2 id="titre-clients">Meilleurs clients</h2>
+    <p class="sous">Les 5 clients qui rapportent le plus sur la période.</p>
+    <table>
+      <thead>
+        <tr><th>Client</th><th class="num">Ventes</th><th class="num">Chiffre d'affaires</th><th class="num">Part</th></tr>
+      </thead>
+      <tbody id="clients"></tbody>
+    </table>
+  </section>
+
+  <p class="pied">Tout se calcule dans votre navigateur. Rien n'est envoyé nulle part.</p>
+</main>
+
+<script src="donnees.js"></script>
+<script src="logique.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.Tableau;
+  var D = window.DonneesDemo;
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function $(id) { return document.getElementById(id); }
+
+  function el(tag, attrs, texte) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (texte !== undefined) e.textContent = texte;
+    return e;
+  }
+
+  function svgEl(tag, attrs) {
+    var e = document.createElementNS(NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+
+  function periodeCourante() {
+    return T.periodeValide($('periode').value);
+  }
+
+  // Remplit le menu des périodes.
+  function initPeriodes() {
+    var menu = $('periode');
+    T.PERIODES.forEach(function (p) {
+      menu.appendChild(el('option', { value: p.id }, p.libelle));
+    });
+    menu.value = 'annee';
+  }
+
+  function afficherKpis(p) {
+    var t = T.totaux(D.ventes, D.charges, p);
+    $('k-ca').textContent = T.formatEuros(t.ca);
+    $('k-charges').textContent = T.formatEuros(t.charges);
+    $('k-resultat').textContent = T.formatEuros(t.resultat);
+    $('k-resultat').className = 'valeur ' + (t.resultat >= 0 ? 'bon' : 'mauvais');
+    $('k-marge').textContent = T.formatPourcent(t.marge);
+    $('k-ventes').textContent = String(t.nbVentes);
+    $('k-panier').textContent = T.formatEuros(Math.round(t.panierMoyen));
+  }
+
+  // Graphique en barres (CA) avec une ligne (charges). Les mois hors période sont estompés.
+  function dessinerGraphique(p) {
+    var svg = $('graphique');
+    svg.textContent = '';
+    var W = 720, H = 280, gauche = 58, bas = 30, haut = 10;
+    var zoneL = W - gauche - 8, zoneH = H - haut - bas;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+    var ca = T.caParMois(D.ventes);
+    var max = Math.max.apply(null, ca.concat(D.charges));
+    var echelle = Math.ceil(max / 10000) * 10000;
+    var y = function (v) { return haut + zoneH - (v / echelle) * zoneH; };
+
+    // Axe vertical : 0, moitié, maximum.
+    [0, echelle / 2, echelle].forEach(function (v) {
+      svg.appendChild(svgEl('line', { x1: gauche, x2: W - 8, y1: y(v), y2: y(v), stroke: '#e3e7ef' }));
+      var t = svgEl('text', { x: gauche - 8, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#6b7385' });
+      t.textContent = Math.round(v / 1000) + ' k€';
+      svg.appendChild(t);
+    });
+
+    var pas = zoneL / 12;
+    var largeur = pas * 0.6;
+    var points = [];
+    for (var i = 0; i < 12; i++) {
+      var dans = T.dansPeriode(i + 1, p);
+      var x = gauche + i * pas + (pas - largeur) / 2;
+      svg.appendChild(svgEl('rect', {
+        x: x, y: y(ca[i]), width: largeur, height: zoneH - (y(ca[i]) - haut),
+        rx: 3, fill: '#2f6fdb', opacity: dans ? 1 : 0.25
+      }));
+      var lib = svgEl('text', { x: x + largeur / 2, y: H - 10, 'text-anchor': 'middle', 'font-size': 11, fill: '#6b7385' });
+      lib.textContent = T.MOIS_COURTS[i].charAt(0);
+      svg.appendChild(lib);
+      points.push((x + largeur / 2) + ',' + y(D.charges[i]));
+    }
+    svg.appendChild(svgEl('polyline', {
+      points: points.join(' '), fill: 'none', stroke: '#f29e4c', 'stroke-width': 2.5,
+      'stroke-linejoin': 'round'
+    }));
+    points.forEach(function (pt, k) {
+      var xy = pt.split(',');
+      svg.appendChild(svgEl('circle', {
+        cx: xy[0], cy: xy[1], r: 3.5, fill: '#f29e4c', opacity: T.dansPeriode(k + 1, p) ? 1 : 0.35
+      }));
+    });
+    svg.setAttribute('aria-label', 'Chiffre d’affaires et charges par mois. Période : ' + libellePeriode(p) + '.');
+  }
+
+  function libellePeriode(p) {
+    var trouve = T.PERIODES.filter(function (x) { return x.id === p; })[0];
+    return trouve ? trouve.libelle : "Toute l'année";
+  }
+
+  function afficherCategories(p) {
+    var zone = $('categories');
+    zone.textContent = '';
+    var ventes = T.filtrerVentes(D.ventes, p);
+    var rep = T.repartitionCategories(ventes);
+    if (rep.length === 0) {
+      zone.appendChild(el('p', {}, 'Aucune vente sur cette période.'));
+      return;
+    }
+    rep.forEach(function (c) {
+      var bloc = el('div', { class: 'barre-cat' });
+      var entete = el('div', { class: 'entete' });
+      entete.appendChild(el('span', {}, c.nom));
+      entete.appendChild(el('span', {}, T.formatEuros(c.montant) + ' · ' + T.formatPourcent(c.part)));
+      bloc.appendChild(entete);
+      var fond = el('div', { class: 'fond', role: 'img', 'aria-label': c.nom + ' : ' + T.formatPourcent(c.part) });
+      fond.appendChild(el('div', { class: 'remplie' }));
+      fond.firstChild.style.width = Math.round(c.part * 100) + '%';
+      bloc.appendChild(fond);
+      zone.appendChild(bloc);
+    });
+  }
+
+  function afficherClients(p) {
+    var corps = $('clients');
+    corps.textContent = '';
+    var top = T.meilleursClients(T.filtrerVentes(D.ventes, p), 5);
+    if (top.length === 0) {
+      var vide = el('tr');
+      vide.appendChild(el('td', { colspan: 4 }, 'Aucune vente sur cette période.'));
+      corps.appendChild(vide);
+      return;
+    }
+    top.forEach(function (c) {
+      var tr = el('tr');
+      tr.appendChild(el('td', {}, c.nom));
+      tr.appendChild(el('td', { class: 'num' }, String(c.nb)));
+      tr.appendChild(el('td', { class: 'num' }, T.formatEuros(c.montant)));
+      tr.appendChild(el('td', { class: 'num' }, T.formatPourcent(c.part)));
+      corps.appendChild(tr);
+    });
+  }
+
+  function rafraichir() {
+    var p = periodeCourante();
+    afficherKpis(p);
+    dessinerGraphique(p);
+    afficherCategories(p);
+    afficherClients(p);
+  }
+
+  // Export CSV des ventes de la période affichée.
+  function exporterCsv() {
+    var p = periodeCourante();
+    var contenu = T.versCsv(T.filtrerVentes(D.ventes, p));
+    var blob = new Blob(['\uFEFF' + contenu], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var lien = el('a', { href: url, download: 'ventes-' + D.ANNEE + '-' + p + '.csv' });
+    document.body.appendChild(lien);
+    lien.click();
+    lien.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  $('annee').textContent = String(D.ANNEE);
+  initPeriodes();
+  $('periode').addEventListener('change', rafraichir);
+  $('bouton-csv').addEventListener('click', exporterCsv);
+  rafraichir();
+})();
+</script>
+</body>
+</html>
