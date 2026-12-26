@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="De A à Z : apprends les 26 lettres avec un mot, une image et un quiz.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔤%3C/text%3E%3C/svg%3E">
+<title>De A à Z</title>
+<style>
+  :root {
+    --fond: #fff8ef;
+    --texte: #2b2118;
+    --accent: #e4572e;
+    --accent2: #17bebb;
+    --ok: #2e8b57;
+    --ko: #c0392b;
+    --carte: #ffffff;
+    --discret: #7a6657;
+    --ombre: 0 6px 18px rgba(60, 35, 10, .12);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 18px;
+    line-height: 1.5;
+    background: var(--fond);
+    color: var(--texte);
+  }
+  header {
+    background: var(--accent);
+    color: #fff;
+    text-align: center;
+    padding: 20px 16px 16px;
+  }
+  header h1 { margin: 0; font-size: 2.2rem; }
+  header p { margin: 4px 0 0; }
+  nav {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 0 16px 16px; }
+  h2 { font-size: 1.6rem; margin: 8px 0 12px; outline: none; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    min-height: 48px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--accent2);
+    color: #06302f;
+    cursor: pointer;
+  }
+  button:focus-visible { outline: 3px solid var(--texte); outline-offset: 2px; }
+  button:disabled { cursor: default; }
+  .secondaire { background: #fff; color: var(--texte); box-shadow: inset 0 0 0 2px #e9d9c6; }
+  nav button[aria-current="page"] { background: var(--texte); color: #fff; }
+  .carte { background: var(--carte); border-radius: 20px; box-shadow: var(--ombre); padding: 20px; }
+  .centre { text-align: center; }
+  progress { width: 100%; height: 14px; accent-color: var(--ok); }
+  .grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .tuile {
+    position: relative;
+    min-height: 92px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--carte);
+    color: var(--texte);
+    box-shadow: var(--ombre);
+    border-radius: 16px;
+    font-size: 2rem;
+    font-weight: 800;
+  }
+  .tuile small { font-size: .75rem; font-weight: 600; color: var(--discret); }
+  .tuile.vue { box-shadow: inset 0 0 0 3px #f3c9a6, var(--ombre); }
+  .tuile.reussie { background: #e3f6ec; }
+  .tuile .coche { position: absolute; top: 4px; right: 8px; font-size: .9rem; color: var(--ok); }
+  .grande { font-size: 6rem; font-weight: 900; line-height: 1; color: var(--accent); }
+  .emoji { font-size: 6rem; line-height: 1.2; }
+  .mot { font-size: 2.6rem; font-weight: 800; margin: .2em 0; }
+  .mot .init { color: var(--accent); }
+  .phrase { font-size: 1.2rem; margin: 8px 0 0; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+  .choix-grille { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 16px; }
+  .choix {
+    min-height: 72px;
+    font-size: 2rem;
+    background: #fff;
+    color: var(--texte);
+    box-shadow: inset 0 0 0 2px #e9d9c6;
+  }
+  .choix.bonne { background: #d4f5e2; box-shadow: inset 0 0 0 3px var(--ok); }
+  .choix.fausse { background: #fadbd8; box-shadow: inset 0 0 0 3px var(--ko); }
+  .retour { margin-top: 14px; padding: 12px; border-radius: 12px; font-weight: 600; text-align: center; }
+  .retour.ok { background: #d4f5e2; color: #145a32; }
+  .retour.ko { background: #fadbd8; color: #78281f; }
+  .pied { text-align: center; margin: 28px 0 8px; }
+  .pied button { background: transparent; color: var(--discret); text-decoration: underline; min-height: auto; box-shadow: none; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>De A à Z</h1>
+  <p>Apprends les lettres avec des mots simples.</p>
+</header>
+
+<nav aria-label="Navigation principale">
+  <button type="button" data-nav="accueil" aria-current="page">Les lettres</button>
+  <button type="button" data-nav="quiz">Quiz</button>
+</nav>
+
+<main>
+  <!-- Vue 1 : la grille des 26 lettres -->
+  <section id="vue-accueil" aria-labelledby="titre-accueil">
+    <h2 id="titre-accueil" tabindex="-1">Les 26 lettres</h2>
+    <div class="carte">
+      <progress id="barre" max="26" value="0" aria-label="Lettres réussies au quiz"></progress>
+      <p id="bilan" aria-live="polite"></p>
+      <p>Touche une lettre pour voir son mot. Réussis le quiz pour la colorer en vert.</p>
+    </div>
+    <div id="grille" class="grille"></div>
+  </section>
+
+  <!-- Vue 2 : une lettre, avec son mot -->
+  <section id="vue-lettre" aria-labelledby="titre-lettre" hidden>
+    <h2 id="titre-lettre" tabindex="-1">Lettre</h2>
+    <div class="carte centre">
+      <div id="lettre-grande" class="grande"></div>
+      <div id="mot-emoji" class="emoji" aria-hidden="true"></div>
+      <div id="mot-texte" class="mot"></div>
+      <p id="mot-phrase" class="phrase"></p>
+      <div class="actions">
+        <button type="button" id="bouton-ecouter" data-voix>🔊 Écouter</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="secondaire" id="bouton-precedente">← Lettre précédente</button>
+      <button type="button" class="secondaire" id="bouton-retour-grille">Toutes les lettres</button>
+      <button type="button" class="secondaire" id="bouton-suivante">Lettre suivante →</button>
+    </div>
+  </section>
+
+  <!-- Vue 3 : le quiz -->
+  <section id="vue-quiz" aria-labelledby="titre-quiz" hidden>
+    <h2 id="titre-quiz" tabindex="-1">Quiz</h2>
+
+    <div id="quiz-intro" class="carte centre">
+      <p>10 mots tirés au hasard. Pour chacun, choisis la lettre par laquelle il commence.</p>
+      <div class="actions">
+        <button type="button" id="bouton-commencer">Commencer le quiz</button>
+      </div>
+    </div>
+
+    <div id="quiz-jeu" hidden>
+      <div class="carte">
+        <progress id="quiz-barre" max="10" value="0" aria-label="Avancement du quiz"></progress>
+        <p id="quiz-progression" class="centre"></p>
+        <div class="centre">
+          <div id="quiz-emoji" class="emoji" aria-hidden="true"></div>
+          <div id="quiz-mot" class="mot"></div>
+          <p><strong>Par quelle lettre commence ce mot ?</strong></p>
+          <p>Tu peux aussi appuyer sur la touche 1, 2, 3 ou 4.</p>
+        </div>
+        <div id="quiz-choix" class="choix-grille"></div>
+        <div id="quiz-retour" class="retour" aria-live="polite" hidden></div>
+        <div class="actions">
+          <button type="button" class="secondaire" id="bouton-ecouter-quiz" data-voix>🔊 Écouter le mot</button>
+          <button type="button" id="bouton-question-suivante" hidden>Question suivante →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="quiz-fin" class="carte centre" hidden>
+      <div id="fin-emoji" class="emoji" aria-hidden="true"></div>
+      <p id="fin-score" class="mot"></p>
+      <p id="fin-message"></p>
+      <div class="actions">
+        <button type="button" id="bouton-recommencer">Recommencer</button>
+        <button type="button" class="secondaire" id="bouton-fin-lettres">Voir les lettres</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="pied">
+    <button type="button" id="bouton-reset">Effacer ma progression</button>
+  </footer>
+</main>
+
+<script src="logic.js"></script>
+<script>
+(function () {
+  'use strict';
+  var L = window.DeAZ;
+  var NB_QUESTIONS = 10;
+
+  var stockage = null;
+  try { stockage = window.localStorage; } catch (e) { stockage = null; }
+
+  var progression = L.chargerProgression(stockage, L.CLE_STOCKAGE);
+  var indexLettre = 0;
+  var quiz = null; // { questions, index, score, repondu }
+
+  function $(id) { return document.getElementById(id); }
+
+  function sauver() {
+    L.sauvegarderProgression(stockage, L.CLE_STOCKAGE, progression);
+  }
+
+  function dire(texte) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(texte);
+    u.lang = 'fr-FR';
+    u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+  }
+
+  function montrer(nom, donnerFocus) {
+    ['accueil', 'lettre', 'quiz'].forEach(function (v) {
+      $('vue-' + v).hidden = (v !== nom);
+    });
+    document.querySelectorAll('[data-nav]').forEach(function (b) {
+      if (b.getAttribute('data-nav') === nom) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    if (donnerFocus) $('titre-' + nom).focus();
+    window.scrollTo(0, 0);
+  }
+
+  // ----- Vue 1 : grille -----
+  function rendreAccueil() {
+    var b = L.bilan(progression);
+    $('barre').value = b.maitrisees;
+    $('bilan').textContent = 'Lettres découvertes : ' + b.vues + ' sur ' + b.total +
+      '. Réussies au quiz : ' + b.maitrisees + ' sur ' + b.total + '.';
+
+    var grille = $('grille');
+    grille.textContent = '';
+    L.MOTS.forEach(function (e, i) {
+      var vue = !!progression.vues[e.lettre];
+      var reussie = !!progression.maitrisees[e.lettre];
+      var t = document.createElement('button');
+      t.type = 'button';
+      t.className = 'tuile' + (vue ? ' vue' : '') + (reussie ? ' reussie' : '');
+      t.setAttribute('aria-label', 'Lettre ' + e.lettre + ', ' + e.mot + (reussie ? ', réussie' : ''));
+      t.textContent = e.lettre;
+      var petit = document.createElement('small');
+      petit.textContent = e.mot;
+      t.appendChild(petit);
+      if (reussie) {
+        var coche = document.createElement('span');
+        coche.className = 'coche';
+        coche.setAttribute('aria-hidden', 'true');
+        coche.textContent = '✓';
+        t.appendChild(coche);
+      }
+      t.addEventListener('click', function () { afficherLettre(i); });
+      grille.appendChild(t);
+    });
+  }
+
+  // ----- Vue 2 : une lettre -----
+  function afficherLettre(i) {
+    indexLettre = i;
+    var e = L.MOTS[i];
+    progression = L.marquer(progression, 'vue', e.lettre);
+    sauver();
+
+    $('titre-lettre').textContent = 'Lettre ' + e.lettre;
+    $('lettre-grande').textContent = e.lettre + '  ' + e.lettre.toLowerCase();
+    $('mot-emoji').textContent = e.emoji;
+    var mot = $('mot-texte');
+    mot.textContent = '';
+    var init = document.createElement('span');
+    init.className = 'init';
+    init.textContent = e.mot.charAt(0);
+    mot.appendChild(init);
+    mot.appendChild(document.createTextNode(e.mot.slice(1)));
+    $('mot-phrase').textContent = e.phrase;
+    montrer('lettre', true);
+  }
+
+  function lettreVoisine(sens) {
+    afficherLettre(L.indexVoisin(indexLettre, sens));
+  }
+
+  // ----- Vue 3 : quiz -----
+  function montrerQuizIntro() {
+    quiz = null;
+    $('quiz-intro').hidden = false;
+    $('quiz-jeu').hidden = true;
+    $('quiz-fin').hidden = true;
+  }
+
+  function demarrerQuiz() {
+    quiz = { questions: L.creerQuiz(NB_QUESTIONS), index: 0, score: 0, repondu: false };
+    $('quiz-barre').max = quiz.questions.length;
+    $('quiz-intro').hidden = true;
+    $('quiz-fin').hidden = true;
+    $('quiz-jeu').hidden = false;
+    afficherQuestion();
+    $('quiz-choix').querySelector('button').focus();
+  }
+
+  function afficherQuestion() {
+    var n = quiz.questions.length;
+    var q = quiz.questions[quiz.index];
+    quiz.repondu = false;
+    $('quiz-barre').value = quiz.index;
+    $('quiz-progression').textContent = 'Question ' + (quiz.index + 1) + ' sur ' + n;
+    $('quiz-emoji').textContent = q.emoji;
+    $('quiz-mot').textContent = q.mot;
+
+    var zone = $('quiz-choix');
+    zone.textContent = '';
+    q.choix.forEach(function (lettre, k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choix';
+      b.setAttribute('data-lettre', lettre);
+      b.textContent = lettre;
+      b.setAttribute('aria-label', 'Lettre ' + lettre + ' (touche ' + (k + 1) + ')');
+      b.addEventListener('click', function () { repondre(lettre); });
+      zone.appendChild(b);
+    });
+    $('quiz-retour').hidden = true;
+    $('bouton-question-suivante').hidden = true;
+  }
+
+  function repondre(lettre) {
+    if (!quiz || quiz.repondu) return;
+    quiz.repondu = true;
+    var q = quiz.questions[quiz.index];
+    var ok = L.corriger(q, lettre);
+
+    if (ok) {
+      quiz.score++;
+      progression = L.marquer(progression, 'maitrisee', q.lettre);
+      sauver();
+    }
+
+    document.querySelectorAll('#quiz-choix button').forEach(function (b) {
+      b.disabled = true;
+      var l = b.getAttribute('data-lettre');
+      if (l === q.lettre) b.classList.add('bonne');
+      else if (l === lettre) b.classList.add('fausse');
+    });
+
+    var retour = $('quiz-retour');
+    retour.className = 'retour ' + (ok ? 'ok' : 'ko');
+    retour.textContent = ok
+      ? 'Bravo, ' + q.mot + ' commence bien par ' + q.lettre + ' !'
+      : 'Presque ! ' + q.mot + ' commence par ' + q.lettre + '.';
+    retour.hidden = false;
+
+    var suivant = $('bouton-question-suivante');
+    var derniere = quiz.index === quiz.questions.length - 1;
+    suivant.textContent = derniere ? 'Voir mon score' : 'Question suivante →';
+    suivant.hidden = false;
+    suivant.focus();
+    dire(q.mot);
+  }
+
+  function questionSuivante() {
+    if (!quiz) return;
+    quiz.index++;
+    if (quiz.index >= quiz.questions.length) return afficherFin();
+    afficherQuestion();
+    $('quiz-choix').querySelector('button').focus();
+  }
+
+  function messageFin(score, n) {
+    if (score === n) return 'Parfait, tu as trouvé toutes les lettres de ce quiz !';
+    if (score >= n * 0.6) return 'Très bien ! Les lettres réussies sont maintenant vertes sur la grille.';
+    return 'Pas de souci : relis les mots et recommence quand tu veux.';
+  }
+
+  function afficherFin() {
+    var n = quiz.questions.length;
+    var s = quiz.score;
+    $('quiz-barre').value = n;
+    $('quiz-jeu').hidden = true;
+    $('quiz-fin').hidden = false;
+    $('fin-emoji').textContent = s >= 9 ? '🏆' : s >= 6 ? '🎉' : s >= 3 ? '👍' : '💪';
+    $('fin-score').textContent = s + ' / ' + n;
+    $('fin-message').textContent = messageFin(s, n);
+    $('bouton-recommencer').focus();
+  }
+
+  // Touches 1 à 4 pour répondre pendant le quiz.
+  document.addEventListener('keydown', function (ev) {
+    if (!quiz || quiz.repondu || $('quiz-jeu').hidden) return;
+    var n = parseInt(ev.key, 10);
+    if (n >= 1 && n <= 4) {
+      var b = document.querySelectorAll('#quiz-choix button')[n - 1];
+      if (b) { ev.preventDefault(); b.click(); }
+    }
+  });
+
+  // ----- Branchements -----
+  document.querySelectorAll('[data-nav]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.getAttribute('data-nav') === 'accueil') {
+        rendreAccueil();
+        montrer('accueil', true);
+      } else {
+        montrerQuizIntro();
+        montrer('quiz', true);
+      }
+    });
+  });
+
+  $('bouton-ecouter').addEventListener('click', function () {
+    var e = L.MOTS[indexLettre];
+    dire(e.mot + '. ' + e.phrase);
+  });
+  $('bouton-precedente').addEventListener('click', function () { lettreVoisine(-1); });
+  $('bouton-suivante').addEventListener('click', function () { lettreVoisine(1); });
+  $('bouton-retour-grille').addEventListener('click', function () {
+    rendreAccueil();
+    montrer('accueil', true);
+  });
+  $('bouton-commencer').addEventListener('click', demarrerQuiz);
+  $('bouton-recommencer').addEventListener('click', demarrerQuiz);
+  $('bouton-ecouter-quiz').addEventListener('click', function () {
+    if (quiz) dire(quiz.questions[quiz.index].mot);
+  });
+  $('bouton-question-suivante').addEventListener('click', questionSuivante);
+  $('bouton-fin-lettres').addEventListener('click', function () {
+    rendreAccueil();
+    montrer('accueil', true);
+  });
+  $('bouton-reset').addEventListener('click', function () {
+    if (!window.confirm('Effacer toute ta progression ?')) return;
+    progression = L.nouvelleProgression();
+    sauver();
+    rendreAccueil();
+    montrer('accueil', true);
+  });
+
+  if (!('speechSynthesis' in window)) {
+    document.querySelectorAll('[data-voix]').forEach(function (b) { b.hidden = true; });
+  }
+
+  rendreAccueil();
+  montrer('accueil', false);
+})();
+</script>
+</body>
+</html>
